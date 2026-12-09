@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
@@ -12,6 +9,11 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Uploaded plans/photos go through route handlers; keep request bodies bounded.
+  experimental: {
+    serverActions: { bodySizeLimit: "2mb" },
+  },
+  poweredByHeader: false,
 };
 
 export default nextConfig;

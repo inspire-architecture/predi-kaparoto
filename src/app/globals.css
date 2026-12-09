@@ -1,26 +1,38 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-paper: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-ink: #25282a;
+  --color-ink-soft: #565c60;
+  --color-ink-faint: #868c90;
+  --color-line: #e3e1da;
+  --color-sage: #4f6f5a;
+  --color-sage-dark: #3d5a47;
+  --color-sage-soft: #e8efe9;
+  --color-amber: #8a5f17;
+  --color-amber-soft: #f6eedf;
+  --color-mist: #eef0f1;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { -webkit-text-size-adjust: 100%; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
 }
+:focus-visible { outline: 2px solid var(--color-sage); outline-offset: 2px; border-radius: 4px; }
+
+@utility card { @apply rounded-2xl border border-line bg-surface; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-sage text-white hover:bg-sage-dark; }
+@utility btn-secondary { @apply btn border border-line bg-surface text-ink hover:border-sage hover:text-sage-dark; }
+@utility btn-ghost { @apply btn text-ink-soft hover:text-ink; }
+@utility field { @apply w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base text-ink placeholder:text-ink-faint focus:border-sage focus:outline-none sm:text-sm; }
+@utility label { @apply mb-1 block text-sm font-medium text-ink; }
+@utility hint { @apply text-xs text-ink-faint; }
+@utility pill { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+@utility h-serif { font-family: var(--font-serif); }

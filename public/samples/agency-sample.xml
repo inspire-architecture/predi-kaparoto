@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<listings>
+  <listing>
+    <external_id>PILOT-101</external_id>
+    <url>https://example.com/pilot/101</url>
+    <price_eur>139000</price_eur>
+    <district>Гео Милев</district>
+    <title>Двустаен до парк Гео Милев</title>
+    <area_net>51</area_net>
+    <area_gross>62</area_gross>
+    <bedrooms>1</bedrooms>
+    <bedrooms_basis>plan</bedrooms_basis>
+    <floor>5</floor>
+    <total_floors>8</total_floors>
+    <construction>тухла</construction>
+    <condition>обзаведен</condition>
+    <year_built>2001</year_built>
+    <has_plan>yes</has_plan>
+  </listing>
+  <listing>
+    <external_id>PILOT-102</external_id>
+    <url>https://example.com/pilot/102</url>
+    <price_eur>210000</price_eur>
+    <district>Изток</district>
+    <title>Тристаен с две тераси</title>
+    <area_net>88</area_net>
+    <bedrooms>2</bedrooms>
+    <bedrooms_basis>listing_text</bedrooms_basis>
+    <condition>акт 15</condition>
+    <has_plan>no</has_plan>
+  </listing>
+</listings>

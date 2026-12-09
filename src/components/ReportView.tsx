@@ -1,0 +1,63 @@
+import type { Finding, Report } from "@/lib/types";
+import { StatusPill, fmtDate } from "./ui";
+
+const SECTIONS: { key: keyof Report["sections"]; title: string; intro: string }[] = [
+  { key: "architecture", title: "Архитектура и кадастър", intro: "Разпределение, площи и предназначение — обявата срещу наличния план или схема." },
+  { key: "ownership", title: "Собственост и тежести", intro: "Без официална справка тук всичко остава „не е проверено“. Документите се проверяват от адвокат в отделен защитен процес." },
+  { key: "developer", title: "Инвеститор и строител", intro: "Продавач, инвеститор и строител поотделно. ЕИК и документи — само когато има установена връзка със сградата." },
+];
+
+export function ReportView({ report }: { report: Report }) {
+  const all = Object.values(report.sections).flat();
+  const count = (s: Finding["status"]) => all.filter((f) => f.status === s).length;
+  return (
+    <div className="space-y-6" data-testid="report">
+      <div className="card border-sage/50 bg-sage-soft p-5 sm:p-6">
+        <p className="text-xs font-medium uppercase tracking-wide text-sage-dark">Следващо действие</p>
+        <p className="h-serif mt-1 text-2xl text-ink" data-testid="next-action">{report.nextAction.title}</p>
+        <p className="mt-2 text-sm text-ink-soft">{report.nextAction.why}</p>
+        <p className="mt-3 text-xs text-ink-faint">Докладът не казва „купи“ или „не купувай“. Решението е твое.</p>
+      </div>
+
+      <div className="flex flex-wrap gap-2 text-xs">
+        <span className="pill bg-sage-soft text-sage-dark">{count("confirmed")} потвърдени</span>
+        <span className="pill bg-amber-soft text-amber">{count("discrepancy")} разминавания</span>
+        <span className="pill bg-mist text-ink-soft">{count("not_verified")} непроверени</span>
+        <span className="pill bg-mist text-ink-soft">
+          {report.generator === "claude" ? `AI анализ (${report.model}) + автоматични проверки` : "Примерен доклад: демо анализ по правила, без AI"}
+        </span>
+      </div>
+
+      {SECTIONS.map((s) => (
+        <section key={s.key} className="card p-5 sm:p-6">
+          <h2 className="h-serif text-xl">{s.title}</h2>
+          <p className="mb-4 text-sm text-ink-soft">{s.intro}</p>
+          <ul className="space-y-3">
+            {report.sections[s.key].map((f, i) => (
+              <li key={i} className="rounded-xl border border-line p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <p className="font-medium text-ink">{f.claim}</p>
+                  <StatusPill status={f.status} />
+                </div>
+                <p className="mt-1 text-sm text-ink-soft"><span className="text-ink-faint">Какво се вижда: </span>{f.observed}</p>
+                <p className="mt-2 text-xs text-ink-faint">
+                  Източник: {f.sourceRef.label}{f.sourceRef.page ? `, стр. ${f.sourceRef.page}` : ""} · {fmtDate(f.date)}
+                </p>
+                <p className="mt-1 text-sm"><span className="text-ink-faint">Следваща проверка: </span>{f.nextCheck}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {report.scopeNotes.length > 0 && (
+        <section className="card p-5 text-sm">
+          <h2 className="mb-2 font-medium">Обхват и ограничения</h2>
+          <ul className="list-disc space-y-1 pl-5 text-ink-soft">
+            {report.scopeNotes.map((n, i) => <li key={i}>{n}</li>)}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

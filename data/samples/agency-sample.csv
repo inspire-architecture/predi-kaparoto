@@ -1,0 +1,7 @@
+external_id,url,price_eur,status,district,title,area_net,area_gross,bedrooms,bedrooms_basis,floor,total_floors,construction,condition,year_built,cadastral_id,metro_station,metro_distance_m,has_plan
+PILOT-001,https://example.com/pilot/001,154000,active,Банишора,Тристаен в Банишора,69,84,2,plan,3,6,тухла,завършен,2012,,Лъвов мост,1100,yes
+PILOT-002,https://example.com/pilot/002,"121 500",active,Витоша,"Двустаен, ""Витоша"" с гараж",52,64,1,plan,2,4,тухла,акт 16,2022,68134.8510.120.1.5,,,yes
+PILOT-003,https://example.com/pilot/003,186000,active,Лозенец,Тристаен в Лозенец (пилот),72,86,2,plan,4,6,тухла,завършен,2009,68134.903.1001.1.12,,,yes
+PILOT-004,https://example.com/pilot/004,159900,active,Младост 1,Тристаен в Младост,74.5,92,2,listing_text,5,8,ЕПК,завършен,1983,,,,no
+PILOT-005,http://example.com/pilot/005,99000,active,Люлин 5,Грешен ред (http линк),55,66,1,plan,4,8,панел,за ремонт,1985,,,,no
+PILOT-006,https://example.com/pilot/006,abc,active,Нов квартал,Грешен ред (цена и квартал),60,70,,,,,,,,,,,no

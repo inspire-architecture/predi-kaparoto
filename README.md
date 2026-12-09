@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Преди капарото — MVP
 
-## Getting Started
+Независим онлайн помощник за купувачи на апартаменти в София.
+Поток: **търсене → запазване/сравнение → избор → проверка на материала → тестово плащане → доклад → заявка за архитект**.
 
-First, run the development server:
+## Стартиране
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Без ключове всичко работи в **демо режим** (жълта лента горе): 14 фиктивни имота, локално JSON хранилище в `.data/`, симулирано плащане, примерен анализ по правила. Администрация: `/admin`, токен `local-admin`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Тестове:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test                                                   # unit (филтри, импорт, готовност, правила на доклада, webhook)
+npm run build && STRIPE_WEBHOOK_SECRET=whsec_e2e DATA_DIR=.data-e2e PORT=3100 npm start
+E2E_WEBHOOK_SECRET=whsec_e2e node tests/e2e.mjs http://localhost:3100 .data-e2e screenshots
+```
 
-## Learn More
+## Режими
 
-To learn more about Next.js, take a look at the following resources:
+| Част | Без ключове | С ключове |
+|---|---|---|
+| Хранилище | `.data/db.json`, файлове в `.data/uploads/` (извън `public/`) | Supabase: `supabase/migrations/0001_init.sql`, частен bucket `buyer-files` |
+| Плащане | `/pay/simulated/…`, ясно обозначено | Stripe Checkout, **само `sk_test_`**; потвърждение само през подписан webhook `/api/stripe/webhook` |
+| Анализ | правила върху структурирани данни | Claude (`claude-opus-5-5`), структуриран изход + zod валидация |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Двата анализа минават през едни и същи детерминистични защитни правила (`src/lib/report/guards.ts`): собствеността никога не е „потвърдено“, ЕИК/строител — само при документ и връзка със сградата, размери без източник се свалят до „не е проверено“, присъди „купи/не купувай“ се заменят.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Структура
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/lib/types.ts` — Property (физически имот) ≠ Listing (оферта от източник), история, дубликати, поръчки, плащания, доклади.
+- `src/lib/search.ts` — задължително/желателно, „не знаем“ за липсващи данни; класирането не зависи от източника.
+- `src/lib/importer/` — CSV/XML, валидация по ред, идемпотентен повторен импорт, сигурно сливане само по кадастрален идентификатор, възможни дубликати отделно, „свалена“ ≠ „продадена“.
+- `src/lib/sources/adapter.ts` — адаптер за голям портал, изключен; без извличане от сайтове.
+- `src/lib/payments.ts`, `store.claimPayment` — идемпотентно потвърждение (event id + статус на плащането).
+- `src/lib/report/` — каталог с източници, демо анализ, Claude, защитни правила, повторна обработка без ново плащане.
+- `public/samples/agency-sample.{csv,xml}` — примерни файлове за импорт (с 2 умишлено грешни реда).
