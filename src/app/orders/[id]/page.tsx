@@ -81,7 +81,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <ReportView report={report} />
           <Section title="Преглед от архитект">
             {archPaid ? (
-              <p className="rounded-xl bg-sage-soft p-3 text-sm text-sage-dark" data-testid="architect-queued">
+              <p className="rounded-xl bg-lime-soft p-3 text-sm text-lime-ink" data-testid="architect-queued">
                 Заявката е приета: „{arch?.question}“. Архитект ще прегледа плана и доклада (пилотен срок до 3 работни дни). Статусът: {arch?.status === "queued" ? "в опашка" : arch?.status}.
               </p>
             ) : (

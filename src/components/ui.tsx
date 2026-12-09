@@ -9,7 +9,7 @@ export function DemoBadge() {
 }
 
 const statusStyle: Record<FindingStatus, { cls: string; label: string; icon: string }> = {
-  confirmed: { cls: "bg-sage-soft text-sage-dark", label: "потвърдено от посочения източник", icon: "✓" },
+  confirmed: { cls: "bg-lime-soft text-lime-ink", label: "потвърдено от посочения източник", icon: "✓" },
   discrepancy: { cls: "bg-amber-soft text-amber", label: "разминаване", icon: "≠" },
   not_verified: { cls: "bg-mist text-ink-soft", label: "не е проверено", icon: "?" },
 };

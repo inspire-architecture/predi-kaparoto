@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Store } from "./types";
 import type {
+  Account,
+  LoginToken,
   AnalyticsEvent,
   AnalyticsName,
   ArchitectRequest,
@@ -35,6 +37,8 @@ interface Db {
   serviceRequests: ServiceRequest[];
   analytics: AnalyticsEvent[];
   flags: Record<string, boolean>;
+  accounts: Account[];
+  loginTokens: LoginToken[];
 }
 
 const empty = (): Db => ({
@@ -53,6 +57,8 @@ const empty = (): Db => ({
   serviceRequests: [],
   analytics: [],
   flags: {},
+  accounts: [],
+  loginTokens: [],
 });
 
 // One lock per process, shared across Next's separate module graphs.
@@ -227,6 +233,42 @@ export class LocalStore implements Store {
       };
       for (const e of db.analytics) out[e.name] = (out[e.name] ?? 0) + 1;
       return out;
+    });
+  }
+
+  getAccount(id: string) { return this.q((db) => db.accounts.find((a) => a.id === id) ?? null); }
+  getAccountByEmail(email: string) { return this.q((db) => db.accounts.find((a) => a.email === email) ?? null); }
+  upsertAccount(a: Account) {
+    return this.tx((db) => {
+      const i = db.accounts.findIndex((x) => x.id === a.id);
+      if (i >= 0) db.accounts[i] = a; else db.accounts.push(a);
+    });
+  }
+  insertLoginToken(t: LoginToken) {
+    return this.tx((db) => {
+      // keep the table small: drop expired tokens
+      const now = new Date().toISOString();
+      db.loginTokens = db.loginTokens.filter((x) => x.expiresAt > now && !x.usedAt);
+      db.loginTokens.push(t);
+    });
+  }
+  countLoginTokensSince(email: string, sinceIso: string) {
+    return this.q((db) => db.loginTokens.filter((t) => t.email === email && t.createdAt >= sinceIso).length);
+  }
+  consumeLoginToken(tokenHash: string, nowIso: string) {
+    return this.tx((db) => {
+      const t = db.loginTokens.find((x) => x.tokenHash === tokenHash);
+      if (!t || t.usedAt || t.expiresAt < nowIso) return null;
+      t.usedAt = nowIso;
+      return { ...t };
+    });
+  }
+  reassignOwner(from: string, to: string) {
+    return this.tx((db) => {
+      for (const list of [db.orders, db.files, db.payments, db.reports, db.architectRequests, db.serviceRequests] as { ownerId: string }[][]) {
+        for (const x of list) if (x.ownerId === from) x.ownerId = to;
+      }
+      for (const p of db.properties) if (p.ownerId === from) p.ownerId = to;
     });
   }
 

@@ -14,7 +14,7 @@ export function stripeClient() {
 }
 
 /** Creates a pending payment and returns where to send the buyer. */
-export async function startCheckout(order: Order, kind: PaymentKind): Promise<{ url: string; payment: Payment }> {
+export async function startCheckout(order: Order, kind: PaymentKind, customerEmail?: string): Promise<{ url: string; payment: Payment }> {
   const store = await getStore();
   const amountCents = kind === "report" ? PRICES.reportCents : PRICES.architectAddonCents;
   const stripe = stripeClient();
@@ -49,6 +49,8 @@ export async function startCheckout(order: Order, kind: PaymentKind): Promise<{ 
     // Only opaque ids go to Stripe: no addresses, needs or documents.
     metadata: { payment_id: payment.id, order_id: order.id, kind },
     client_reference_id: payment.id,
+    // The buyer's login email, so Stripe can send its own receipt.
+    ...(customerEmail ? { customer_email: customerEmail } : {}),
     success_url: `${config.appUrl}/orders/${order.id}?paid=1`,
     cancel_url: `${config.appUrl}/orders/${order.id}?cancelled=1`,
   });

@@ -3,6 +3,7 @@ import { getStore } from "@/lib/store";
 import { getOwnedOrder } from "@/lib/access";
 import { currentOwnerId, newId } from "@/lib/session";
 import { startCheckout } from "@/lib/payments";
+import { currentAccount } from "@/lib/auth";
 import { findForbiddenPersonalData } from "@/lib/pii";
 import { fail, json, sameOrigin } from "@/lib/http";
 
@@ -10,6 +11,8 @@ import { fail, json, sameOrigin } from "@/lib/http";
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(req)) return fail("forbidden", 403);
   const { id } = await ctx.params;
+  const account = await currentAccount();
+  if (!account) return json({ error: "Влез с имейл, за да платиш.", login: `/login?next=/orders/${id}` }, 401);
   const order = await getOwnedOrder(id, await currentOwnerId());
   if (!order) return fail("Не е намерено", 404);
   if (order.status !== "report_ready") return fail("Добавката е налична след готов доклад");
@@ -28,7 +31,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const pays = await store.listPayments(order.id);
   if (pays.some((p) => p.kind === "architect" && p.status === "paid")) return fail("Вече е платено");
   try {
-    const { url } = await startCheckout(order, "architect");
+    const { url } = await startCheckout(order, "architect", account.email);
     return json({ url });
   } catch {
     return fail("Плащането не може да започне в момента.", 503);

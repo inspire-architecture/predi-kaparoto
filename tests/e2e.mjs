@@ -28,10 +28,32 @@ async function makeFixtures(page) {
   return dir;
 }
 
+// Pay button while signed out → login → demo link → confirm → back on the order, signed in.
+async function loginViaPay(pg, email) {
+  await pg.getByRole("button", { name: /Плати 19 €/ }).click();
+  await pg.waitForURL(/\/login\?next=%2Forders%2F|\/login\?next=\/orders\//);
+  await pg.fill("#login-email", email);
+  await pg.getByRole("button", { name: /Изпрати линк за вход/ }).click();
+  await pg.getByTestId("demo-login-link").click();
+  await pg.getByRole("button", { name: /Влез/ }).click();
+  await pg.waitForURL(/\/orders\//);
+  await pg.getByRole("button", { name: /Плати 19 €/ }).waitFor();
+}
+
 // ---------- Desktop flow ----------
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 const fx = await makeFixtures(page);
+
+await page.goto(`${BASE}/`);
+await page.waitForLoadState("networkidle");
+await page.screenshot({ path: `${SHOTS}/desktop-home.png`, fullPage: true, timeout: 60000 });
+ok(await page.locator("h1").count() === 1, "landing has exactly one h1");
+ok(await page.locator("#pricing").getByText("19 €").count() >= 1, "landing shows pricing");
+await page.goto(`${BASE}/account`);
+await page.waitForURL(/\/login/);
+ok(true, "account page requires login");
+await page.screenshot({ path: `${SHOTS}/desktop-login.png` });
 
 await page.goto(`${BASE}/?go=1&budget=200000&budget_imp=must&bedrooms=2&bedrooms_imp=must`);
 const cards = await page.getByTestId("result-card").count();
@@ -96,6 +118,10 @@ await page.getByRole("button", { name: /Провери дали материал
 await page.getByRole("button", { name: /Плати 19 €/ }).waitFor();
 const orderUrl = page.url();
 await page.waitForLoadState("networkidle"); await page.screenshot({ path: `${SHOTS}/desktop-ready.png`, fullPage: true, timeout: 60000 });
+const unauth = await page.request.post(`${orderUrl.replace(/\/orders\/.*/, "")}/api/orders/${orderUrl.split("/orders/")[1].split("?")[0]}/checkout`, { headers: { origin: BASE } });
+ok(unauth.status() === 401, "checkout API requires login (401)");
+await loginViaPay(page, "kupuvach@example.com");
+ok(page.url().includes(orderUrl.split("/orders/")[1].split("?")[0]), "after login the same order is kept (anonymous data moved to account)");
 await page.getByRole("button", { name: /Плати 19 €/ }).click();
 await page.getByText("Симулирано плащане").first().waitFor();
 await page.screenshot({ path: `${SHOTS}/desktop-simulated-pay.png` });
@@ -114,6 +140,14 @@ await page.getByRole("button", { name: /Заяви преглед от архи�
 await page.getByRole("button", { name: "Потвърди симулираното плащане" }).click();
 await page.getByTestId("architect-queued").waitFor({ timeout: 10000 });
 ok(true, "architect review queued after simulated payment");
+
+// account page lists the order and both payments
+await page.goto(`${BASE}/account`);
+ok((await page.getByTestId("account-email").innerText()) === "kupuvach@example.com", "account shows the login email");
+ok(await page.getByTestId("account-payments").locator("tbody tr").count() === 2, "account lists report + architect payments");
+ok(await page.getByText("симулирано (демо)").count() >= 1, "simulated payments are labelled as simulated");
+await page.screenshot({ path: `${SHOTS}/desktop-account.png`, fullPage: true });
+await page.goBack();
 
 // repeated simulated event → no second charge/report
 const orderId = orderUrl.split("/orders/")[1].split("?")[0];
@@ -185,11 +219,17 @@ await mp.goto(`${BASE}/check/p02`);
 await mp.screenshot({ path: `${SHOTS}/mobile-check.png`, fullPage: true });
 await mp.getByRole("button", { name: "Място за бюро" }).first().click();
 await mp.getByRole("button", { name: /Провери дали материалът е достатъчен/ }).click();
+await mp.getByRole("button", { name: /Плати 19 €/ }).waitFor();
+await loginViaPay(mp, "mobilen@example.com");
+await mp.screenshot({ path: `${SHOTS}/mobile-after-login.png` });
 await mp.getByRole("button", { name: /Плати 19 €/ }).click();
 await mp.getByRole("button", { name: "Потвърди симулираното плащане" }).click();
 await mp.getByTestId("report").waitFor({ timeout: 20000 });
 await mp.screenshot({ path: `${SHOTS}/mobile-report.png`, fullPage: true });
 ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile report: no horizontal overflow");
+await mp.goto(`${BASE}/`);
+await mp.screenshot({ path: `${SHOTS}/mobile-home.png`, fullPage: true });
+ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile home: no horizontal overflow");
 await mp.goto(`${BASE}/saved`);
 await mp.screenshot({ path: `${SHOTS}/mobile-saved.png`, fullPage: true });
 

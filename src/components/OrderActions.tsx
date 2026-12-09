@@ -20,6 +20,7 @@ export function PayButton({ orderId, label }: { orderId: string; label: string }
         setBusy(true);
         const r = await post(`/api/orders/${orderId}/checkout`);
         if (r.ok) window.location.href = r.data.url;
+        else if (r.data.login) window.location.href = r.data.login;
         else { setErr(r.data.error ?? "Грешка"); setBusy(false); }
       }}>{busy ? "Пренасочване…" : label}</button>
       {err && <p role="alert" className="text-sm text-amber">{err}</p>}
@@ -99,13 +100,13 @@ export function ArchitectOffer({ orderId, initialQuestion }: { orderId: string; 
       <textarea id="arch-q" className="field" rows={3} maxLength={600} value={q} onChange={(e) => setQ(e.target.value)}
         placeholder="Напр. може ли проходната стая да получи отделен вход без промяна на носещи елементи?" />
       {concrete ? (
-        <div className="rounded-xl border border-sage/40 bg-sage-soft p-4">
-          <p className="text-sm text-sage-dark">Архитект преглежда плана и доклада за този имот и отговаря на въпроса ти.</p>
+        <div className="rounded-xl border border-lime/40 bg-lime-soft p-4">
+          <p className="text-sm text-lime-ink">Архитект преглежда плана и доклада за този имот и отговаря на въпроса ти.</p>
           <p className="mt-2 text-sm"><b>+60 €</b> към доклада · <span className="text-ink-soft">общо 79 € за този имот</span></p>
           <button className="btn-primary mt-3" disabled={busy} onClick={async () => {
             setBusy(true); setErr("");
             const r = await post(`/api/orders/${orderId}/architect`, { question: q });
-            if (r.ok) window.location.href = r.data.url; else { setErr(r.data.error ?? "Грешка"); setBusy(false); }
+            if (r.ok) window.location.href = r.data.url; else if (r.data.login) window.location.href = r.data.login; else { setErr(r.data.error ?? "Грешка"); setBusy(false); }
           }}>{busy ? "Пренасочване…" : "Заяви преглед от архитект — 60 €"}</button>
         </div>
       ) : (

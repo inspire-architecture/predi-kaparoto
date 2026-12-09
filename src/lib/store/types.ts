@@ -1,4 +1,6 @@
 import type {
+  Account,
+  LoginToken,
   AnalyticsEvent,
   AnalyticsName,
   ArchitectRequest,
@@ -80,6 +82,17 @@ export interface Store {
   // analytics (no personal data)
   insertAnalytics(e: AnalyticsEvent): Promise<void>;
   countAnalytics(): Promise<Record<AnalyticsName, number>>;
+
+  // accounts & passwordless sign-in
+  getAccount(id: string): Promise<Account | null>;
+  getAccountByEmail(email: string): Promise<Account | null>;
+  upsertAccount(a: Account): Promise<void>;
+  insertLoginToken(t: LoginToken): Promise<void>;
+  countLoginTokensSince(email: string, sinceIso: string): Promise<number>;
+  /** Marks the token used and returns it, only if unused and unexpired. Atomic. */
+  consumeLoginToken(tokenHash: string, nowIso: string): Promise<LoginToken | null>;
+  /** Moves everything owned by an anonymous browser id to an account id. */
+  reassignOwner(fromOwnerId: string, toOwnerId: string): Promise<void>;
 
   // dev-only switches (local demo mode)
   getFlag(name: string): Promise<boolean>;

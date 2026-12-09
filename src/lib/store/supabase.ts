@@ -2,6 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Store } from "./types";
 import type {
+  Account, LoginToken,
   AnalyticsEvent, AnalyticsName, ArchitectRequest, ImportRun, Listing, Order, OrderStatus, Payment,
   PossibleDuplicate, Property, Report, ServiceRequest, Source, StoredFile,
 } from "../types";
@@ -133,6 +134,27 @@ export class SupabaseStore implements Store {
       out[n] = count ?? 0;
     }
     return out;
+  }
+
+  getAccount(id: string) { return this.one<Account>(this.db.from("accounts").select("doc").eq("id", id).maybeSingle()); }
+  getAccountByEmail(email: string) { return this.one<Account>(this.db.from("accounts").select("doc").eq("email", email).maybeSingle()); }
+  upsertAccount(a: Account) { return this.ok(this.db.from("accounts").upsert({ id: a.id, email: a.email, doc: a })); }
+  insertLoginToken(t: LoginToken) {
+    return this.ok(this.db.from("login_tokens").insert({ token_hash: t.tokenHash, email: t.email, created_at: t.createdAt, expires_at: t.expiresAt, doc: t }));
+  }
+  async countLoginTokensSince(email: string, sinceIso: string) {
+    const { count, error } = await this.db.from("login_tokens").select("token_hash", { count: "exact", head: true }).eq("email", email).gte("created_at", sinceIso);
+    if (error) throw error;
+    return count ?? 0;
+  }
+  async consumeLoginToken(tokenHash: string, nowIso: string) {
+    const { data, error } = await this.db.rpc("consume_login_token", { p_hash: tokenHash, p_now: nowIso });
+    if (error) throw error;
+    return (data as LoginToken | null) ?? null;
+  }
+  async reassignOwner(from: string, to: string) {
+    const { error } = await this.db.rpc("reassign_owner", { p_from: from, p_to: to });
+    if (error) throw error;
   }
 
   async getFlag(name: string) {

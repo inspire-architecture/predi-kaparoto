@@ -5,7 +5,7 @@ export function ServiceRequestForm({ propertyId }: { propertyId: string }) {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [err, setErr] = useState("");
   return state === "done" ? (
-    <p role="status" className="mt-3 rounded-xl bg-sage-soft p-3 text-sage-dark">Заявката е приета. Ще получиш цена и срок по имейл, преди да започнем.</p>
+    <p role="status" className="mt-3 rounded-xl bg-lime-soft p-3 text-lime-ink">Заявката е приета. Ще получиш цена и срок по имейл, преди да започнем.</p>
   ) : (
     <form
       className="mt-3 space-y-3"

@@ -267,3 +267,21 @@ export interface ProcessedEvent {
   paymentId: string | null;
   at: string;
 }
+
+/** A buyer account. Its id is the same owner id used on orders, files and payments. */
+export interface Account {
+  id: string;
+  email: string; // lower-case
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+/** One-time sign-in link. Only the SHA-256 of the token is stored. */
+export interface LoginToken {
+  tokenHash: string;
+  email: string;
+  next: string;
+  createdAt: string;
+  expiresAt: string;
+  usedAt?: string;
+}

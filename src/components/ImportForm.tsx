@@ -21,7 +21,7 @@ export function ImportForm({ sources }: { sources: { id: string; name: string; e
       </select>
       <input name="file" type="file" accept=".csv,.xml,text/csv,application/xml,text/xml" required className="field" />
       <button className="btn-primary" disabled={busy}>Импортирай</button>
-      <label className="flex items-center gap-2 text-sm text-ink-soft sm:col-span-3"><input type="checkbox" name="fullFeed" defaultChecked className="accent-sage" /> Пълен импорт (липсващите обяви на този източник стават „свалени“)</label>
+      <label className="flex items-center gap-2 text-sm text-ink-soft sm:col-span-3"><input type="checkbox" name="fullFeed" defaultChecked className="accent-ink" /> Пълен импорт (липсващите обяви на този източник стават „свалени“)</label>
       {res && <p role="status" className="text-sm sm:col-span-3">{res}</p>}
     </form>
   );

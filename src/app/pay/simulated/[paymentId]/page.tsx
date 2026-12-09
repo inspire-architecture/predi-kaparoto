@@ -19,7 +19,7 @@ export default async function SimulatedPay({ params }: { params: Promise<{ payme
       <div className="card space-y-3 p-5">
         <p className="text-sm text-ink-soft">{p.kind === "report" ? "Доклад за един имот" : "Преглед от архитект (добавка)"}</p>
         <p className="text-3xl">{formatEur(p.amountCents)}</p>
-        {p.status === "paid" ? <p className="text-sm text-sage-dark">Вече е отбелязано като платено.</p> : <SimulatedPayButton paymentId={p.id} orderId={p.orderId} />}
+        {p.status === "paid" ? <p className="text-sm text-lime-ink">Вече е отбелязано като платено.</p> : <SimulatedPayButton paymentId={p.id} orderId={p.orderId} />}
       </div>
     </div>
   );

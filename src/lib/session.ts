@@ -58,6 +58,22 @@ export async function ensureOwnerId(): Promise<string> {
   return id;
 }
 
+/** Switch the browser to another owner id (used after sign-in and sign-out). */
+export async function setOwnerCookie(id: string, maxAgeDays = 180) {
+  const jar = await cookies();
+  jar.set(COOKIE, `${id}.${sign(id)}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * maxAgeDays,
+  });
+}
+
+export async function clearOwnerCookie() {
+  (await cookies()).delete(COOKIE);
+}
+
 export function newId(prefix: string) {
   return `${prefix}_${crypto.randomBytes(9).toString("base64url")}`;
 }
