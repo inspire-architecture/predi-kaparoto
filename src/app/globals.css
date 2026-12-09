@@ -1,29 +1,31 @@
 @import "tailwindcss";
-@import "@fontsource/montserrat/cyrillic-300.css";
 @import "@fontsource/montserrat/cyrillic-400.css";
 @import "@fontsource/montserrat/cyrillic-500.css";
-@import "@fontsource/montserrat/300.css";
+@import "@fontsource/montserrat/cyrillic-600.css";
+@import "@fontsource/montserrat/cyrillic-700.css";
+@import "@fontsource/montserrat/cyrillic-800.css";
 @import "@fontsource/montserrat/400.css";
 @import "@fontsource/montserrat/500.css";
 @import "@fontsource/montserrat/600.css";
+@import "@fontsource/montserrat/700.css";
+@import "@fontsource/montserrat/800.css";
 
-/* Warm grey canvas carrying white, dark and lime panels. */
+/* White and black blocks with one orange accent, over a blurred brick-city backdrop. */
 @theme {
-  --color-paper: #e4e4e0;        /* canvas */
-  --color-surface: #ffffff;      /* panel */
-  --color-panel: #f3f3f0;        /* secondary panel / chips */
-  --color-ink: #14140f;
-  --color-ink-soft: #46463f;
-  --color-ink-faint: #6e6e66;
-  --color-line: #e1e1dc;
-  --color-lime: #dcf26e;
-  --color-lime-ink: #4d5a12;     /* readable olive for links/text on white */
-  --color-lime-soft: #f1f9cf;
+  --color-paper: #f2f0ec;        /* fallback canvas under the backdrop */
+  --color-surface: #ffffff;
+  --color-panel: #f4f2ee;        /* secondary panel / chips */
+  --color-ink: #111111;
+  --color-ink-soft: #45433f;
+  --color-ink-faint: #6f6c66;
+  --color-line: #e7e4de;
+  --color-brand: #ff5a1f;        /* accent: fills, on dark, with ink text */
+  --color-brand-ink: #c2410c;    /* orange that reads on white (≥4.5:1) */
+  --color-brand-soft: #fff0e8;
   --color-amber: #8a5a12;
   --color-amber-soft: #f7edda;
-  --color-mist: #efefeb;
+  --color-mist: #efede8;
   --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --radius-panel: 26px;
 }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -34,22 +36,23 @@ body {
   font-weight: 400;
   line-height: 1.6;
 }
-:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--color-brand-ink); outline-offset: 2px; border-radius: 6px; }
 a { transition: opacity .2s ease; }
 
-@utility card { @apply rounded-[26px] bg-surface; }
-@utility panel-dark { @apply rounded-[26px] text-white; background: linear-gradient(135deg, #14140f, #2a2a24); }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-lime text-ink hover:brightness-95; }
-@utility btn-secondary { @apply btn bg-panel text-ink hover:bg-mist; }
+@utility card { @apply rounded-[28px] bg-surface shadow-[0_10px_40px_rgba(17,17,17,0.06)]; }
+@utility panel-dark { @apply rounded-[36px] bg-ink text-white; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-ink text-white hover:bg-ink-soft; }
+@utility btn-accent { @apply btn bg-brand text-ink hover:brightness-95; }
+@utility btn-secondary { @apply btn border border-line bg-surface text-ink hover:bg-panel; }
 @utility btn-dark { @apply btn bg-ink text-white hover:bg-ink-soft; }
-@utility btn-ghost { @apply btn text-ink-soft hover:text-ink; }
+@utility btn-ghost { @apply btn font-medium text-ink-soft hover:text-ink; }
 @utility field { @apply w-full rounded-2xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none sm:text-sm; }
-@utility label { @apply mb-1.5 block text-sm font-medium text-ink; }
+@utility label { @apply mb-1.5 block text-sm font-semibold text-ink; }
 @utility hint { @apply text-xs text-ink-faint; }
-@utility pill { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium; }
-@utility chip { @apply inline-flex items-center rounded-full border border-current/25 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.12em]; }
-@utility eyebrow { @apply text-[11px] font-medium uppercase tracking-[0.24em] text-ink-faint; }
-/* Display type: light, uppercase, tight. */
-@utility display { @apply font-light uppercase leading-[1.02] tracking-[-0.01em]; }
-@utility h-serif { @apply font-medium tracking-[-0.01em]; }
+@utility pill { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold; }
+@utility chip { @apply inline-flex items-center rounded-full border border-current/25 px-3 py-1 text-xs font-medium; }
+@utility eyebrow { @apply text-xs font-bold uppercase tracking-[0.14em] text-brand-ink; }
+/* Display type: heavy, sentence case, tight. */
+@utility display { @apply font-extrabold leading-[1.02] tracking-[-0.035em]; }
+@utility h-serif { @apply font-bold tracking-[-0.02em]; }

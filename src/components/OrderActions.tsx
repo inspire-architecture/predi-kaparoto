@@ -100,8 +100,8 @@ export function ArchitectOffer({ orderId, initialQuestion }: { orderId: string; 
       <textarea id="arch-q" className="field" rows={3} maxLength={600} value={q} onChange={(e) => setQ(e.target.value)}
         placeholder="Напр. може ли проходната стая да получи отделен вход без промяна на носещи елементи?" />
       {concrete ? (
-        <div className="rounded-xl border border-lime/40 bg-lime-soft p-4">
-          <p className="text-sm text-lime-ink">Архитект преглежда плана и доклада за този имот и отговаря на въпроса ти.</p>
+        <div className="rounded-xl border border-brand/40 bg-brand-soft p-4">
+          <p className="text-sm text-brand-ink">Архитект преглежда плана и доклада за този имот и отговаря на въпроса ти.</p>
           <p className="mt-2 text-sm"><b>+60 €</b> към доклада · <span className="text-ink-soft">общо 79 € за този имот</span></p>
           <button className="btn-primary mt-3" disabled={busy} onClick={async () => {
             setBusy(true); setErr("");

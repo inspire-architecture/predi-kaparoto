@@ -64,7 +64,7 @@ export default async function AccountPage() {
                   <p className="text-xs text-ink-faint">Създадена {fmtDate(order.createdAt)}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className={`pill ${order.status === "report_ready" ? "bg-lime-soft text-lime-ink" : "bg-panel text-ink-soft"}`}>
+                  <span className={`pill ${order.status === "report_ready" ? "bg-brand-soft text-brand-ink" : "bg-panel text-ink-soft"}`}>
                     {ORDER_LABEL[order.status]}
                   </span>
                   <Link href={`/orders/${order.id}`} className="btn-secondary px-4 py-2 text-sm">Отвори ↗</Link>
@@ -95,7 +95,7 @@ export default async function AccountPage() {
                     <td>{p.kind === "report" ? "Доклад" : "Преглед от архитект"} · <span className="text-ink-soft">{title}</span></td>
                     <td>{formatEur(p.amountCents)}</td>
                     <td className="text-ink-soft">{PROVIDER_LABEL[p.provider]}</td>
-                    <td>{p.status === "paid" ? <span className="pill bg-lime-soft text-lime-ink">платено</span> : <span className="pill bg-panel text-ink-soft">незавършено</span>}</td>
+                    <td>{p.status === "paid" ? <span className="pill bg-brand-soft text-brand-ink">платено</span> : <span className="pill bg-panel text-ink-soft">незавършено</span>}</td>
                   </tr>
                 ))}
               </tbody>

@@ -8,8 +8,8 @@ export function SiteHeader({ mode, signedIn }: { mode: Mode; signedIn: boolean }
   return (
     <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5">
       <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-2 rounded-full bg-white py-2 pl-5 pr-2 shadow-[0_8px_30px_rgba(20,20,15,0.06)]">
-        <Link href="/" className="flex items-baseline gap-1.5 whitespace-nowrap text-[15px]">
-          <span className="font-semibold">Преди</span> <span className="font-light">капарото</span>
+        <Link href="/" className="flex items-center gap-2 whitespace-nowrap text-[15px]">
+          <span aria-hidden className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-[13px] font-extrabold text-ink">П</span><span className="font-extrabold tracking-tight">Преди капарото</span>
         </Link>
         <nav className="hidden items-center gap-1 text-sm md:flex" aria-label="Основна навигация">
           <Link href="/?go=1#search" className="btn-ghost px-3">Търсене</Link>

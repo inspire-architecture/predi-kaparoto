@@ -38,7 +38,7 @@ export function CheckForm(props: { propertyId: string; hasListingPlan: boolean; 
           <div className="flex flex-wrap gap-2">
             {[...SUGGESTIONS, ...must.filter((m) => !SUGGESTIONS.includes(m))].map((s) => (
               <button type="button" key={s} onClick={() => toggle(must, setMust, s)} aria-pressed={must.includes(s)}
-                className={`pill border px-3 py-1.5 text-sm ${must.includes(s) ? "border-lime bg-lime-soft text-lime-ink" : "border-line bg-surface text-ink-soft"}`}>
+                className={`pill border px-3 py-1.5 text-sm ${must.includes(s) ? "border-brand bg-brand-soft text-brand-ink" : "border-line bg-surface text-ink-soft"}`}>
                 {s}
               </button>
             ))}
@@ -53,7 +53,7 @@ export function CheckForm(props: { propertyId: string; hasListingPlan: boolean; 
           <div className="flex flex-wrap gap-2">
             {SUGGESTIONS.filter((s) => !must.includes(s)).map((s) => (
               <button type="button" key={s} onClick={() => toggle(nice, setNice, s)} aria-pressed={nice.includes(s)}
-                className={`pill border px-3 py-1.5 text-sm ${nice.includes(s) ? "border-lime bg-lime-soft text-lime-ink" : "border-line bg-surface text-ink-soft"}`}>
+                className={`pill border px-3 py-1.5 text-sm ${nice.includes(s) ? "border-brand bg-brand-soft text-brand-ink" : "border-line bg-surface text-ink-soft"}`}>
                 {s}
               </button>
             ))}

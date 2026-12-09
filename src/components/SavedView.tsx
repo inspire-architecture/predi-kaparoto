@@ -41,7 +41,7 @@ export function SavedView() {
                 <th className="w-36 text-left font-normal text-ink-faint"></th>
                 {cmp.map((p) => (
                   <th key={p.id} className="px-3 pb-3 text-left align-top font-medium">
-                    <Link href={`/property/${p.id}`} className="hover:text-lime-ink">{p.title}</Link>
+                    <Link href={`/property/${p.id}`} className="hover:text-brand-ink">{p.title}</Link>
                     {p.demo && <span className="ml-2 pill bg-amber-soft text-amber">ДЕМО</span>}
                   </th>
                 ))}
@@ -87,14 +87,14 @@ export function SavedView() {
       <section className="space-y-3">
         <h2 className="h-serif text-xl">Запазени ({items.length})</h2>
         {loaded && items.length === 0 && (
-          <p className="card p-5 text-sm text-ink-soft">Още няма запазени имоти. <Link href="/" className="text-lime-ink underline">Към търсенето</Link></p>
+          <p className="card p-5 text-sm text-ink-soft">Още няма запазени имоти. <Link href="/" className="text-brand-ink underline">Към търсенето</Link></p>
         )}
         <ul className="grid gap-3 sm:grid-cols-2">
           {items.map((p) => (
             <li key={p.id} className="card flex flex-col gap-3 p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <Link href={`/property/${p.id}`} className="font-medium hover:text-lime-ink">{p.title}</Link>
+                  <Link href={`/property/${p.id}`} className="font-medium hover:text-brand-ink">{p.title}</Link>
                   <p className="text-sm text-ink-soft">{p.district}{p.mine ? " · добавен от теб" : ""}</p>
                 </div>
                 {p.demo && <span className="pill bg-amber-soft text-amber">ДЕМО</span>}
@@ -150,7 +150,7 @@ function ExternalLinkForm({ onAdded }: { onAdded: (id: string) => void }) {
         <div className="sm:col-span-2"><label className="label" htmlFor="x-title">Кратко заглавие (по желание)</label>
           <input id="x-title" name="title" maxLength={120} className="field" /></div>
         {err && <p role="alert" className="text-sm text-amber sm:col-span-2">{err}</p>}
-        {msg && <p role="status" className="rounded-xl bg-lime-soft p-3 text-sm text-lime-ink sm:col-span-2">{msg}</p>}
+        {msg && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand-ink sm:col-span-2">{msg}</p>}
         <button className="btn-primary sm:col-span-2" disabled={busy}>Добави към запазените</button>
       </form>
     </section>

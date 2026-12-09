@@ -39,7 +39,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <section className="card p-5">
         <h2 className="mb-3 font-medium">Импорт от агенция</h2>
         <p className="mb-3 text-sm text-ink-soft">
-          Примерни файлове: <a className="text-lime-ink underline" href="/samples/agency-sample.csv">CSV</a> · <a className="text-lime-ink underline" href="/samples/agency-sample.xml">XML</a>.
+          Примерни файлове: <a className="text-brand-ink underline" href="/samples/agency-sample.csv">CSV</a> · <a className="text-brand-ink underline" href="/samples/agency-sample.xml">XML</a>.
           Повторният импорт не създава дубликати (ключ: източник + външен ID). Липсващите обяви при пълен импорт стават „свалени“, не „продадени“.
         </p>
         <ImportForm sources={sources.filter((s) => s.kind === "agency_feed" || s.kind === "portal_adapter").map((s) => ({ id: s.id, name: s.name, enabled: s.enabled && s.rights.accessConfirmed }))} />
@@ -82,7 +82,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {sources.map((s) => (
             <li key={s.id} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
               <span>{s.name} <span className="text-ink-faint">({s.kind})</span></span>
-              <span className={s.enabled ? "text-lime-ink" : "text-amber"}>{s.enabled ? "активен" : "изключен"} · достъп {s.rights.accessConfirmed ? "потвърден" : "непотвърден"} · снимки {s.rights.photos ? "да" : "не"}</span>
+              <span className={s.enabled ? "text-brand-ink" : "text-amber"}>{s.enabled ? "активен" : "изключен"} · достъп {s.rights.accessConfirmed ? "потвърден" : "непотвърден"} · снимки {s.rights.photos ? "да" : "не"}</span>
             </li>
           ))}
         </ul>

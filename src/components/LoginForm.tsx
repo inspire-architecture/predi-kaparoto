@@ -12,7 +12,7 @@ export function LoginForm({ next }: { next: string }) {
   if (sent) {
     return (
       <div role="status" className="space-y-3">
-        <p className="rounded-2xl bg-lime-soft p-4 text-sm text-lime-ink">
+        <p className="rounded-2xl bg-brand-soft p-4 text-sm text-brand-ink">
           Изпратихме линк за вход на <b>{email}</b>. Валиден е 15 минути и работи веднъж.
         </p>
         {demoLink && (

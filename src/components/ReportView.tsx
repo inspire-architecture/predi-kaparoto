@@ -12,15 +12,15 @@ export function ReportView({ report }: { report: Report }) {
   const count = (s: Finding["status"]) => all.filter((f) => f.status === s).length;
   return (
     <div className="space-y-6" data-testid="report">
-      <div className="card border-lime/50 bg-lime-soft p-5 sm:p-6">
-        <p className="text-xs font-medium uppercase tracking-wide text-lime-ink">Следващо действие</p>
+      <div className="card border-brand/50 bg-brand-soft p-5 sm:p-6">
+        <p className="text-xs font-medium uppercase tracking-wide text-brand-ink">Следващо действие</p>
         <p className="h-serif mt-1 text-2xl text-ink" data-testid="next-action">{report.nextAction.title}</p>
         <p className="mt-2 text-sm text-ink-soft">{report.nextAction.why}</p>
         <p className="mt-3 text-xs text-ink-faint">Докладът не казва „купи“ или „не купувай“. Решението е твое.</p>
       </div>
 
       <div className="flex flex-wrap gap-2 text-xs">
-        <span className="pill bg-lime-soft text-lime-ink">{count("confirmed")} потвърдени</span>
+        <span className="pill bg-brand-soft text-brand-ink">{count("confirmed")} потвърдени</span>
         <span className="pill bg-amber-soft text-amber">{count("discrepancy")} разминавания</span>
         <span className="pill bg-mist text-ink-soft">{count("not_verified")} непроверени</span>
         <span className="pill bg-mist text-ink-soft">
