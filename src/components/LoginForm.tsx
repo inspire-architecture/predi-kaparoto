@@ -12,11 +12,11 @@ export function LoginForm({ next }: { next: string }) {
   if (sent) {
     return (
       <div role="status" className="space-y-3">
-        <p className="rounded-2xl bg-brand-soft p-4 text-sm text-brand-ink">
+        <p className="rounded-none bg-brand-soft p-4 text-sm text-brand-ink">
           Изпратихме линк за вход на <b>{email}</b>. Валиден е 15 минути и работи веднъж.
         </p>
         {demoLink && (
-          <div className="rounded-2xl bg-amber-soft p-4 text-sm text-amber">
+          <div className="rounded-none bg-amber-soft p-4 text-sm text-amber">
             <p className="font-medium">Демо режим: не е изпратен реален имейл.</p>
             <p className="mt-1">Тук няма настроена пощенска услуга, затова показваме линка директно.</p>
             <a className="btn-dark mt-3" href={demoLink} data-testid="demo-login-link">Отвори линка за вход ↗</a>

@@ -34,7 +34,7 @@ export function ReportView({ report }: { report: Report }) {
           <p className="mb-4 text-sm text-ink-soft">{s.intro}</p>
           <ul className="space-y-3">
             {report.sections[s.key].map((f, i) => (
-              <li key={i} className="rounded-xl border border-line p-4">
+              <li key={i} className="rounded-none border border-line p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="font-medium text-ink">{f.claim}</p>
                   <StatusPill status={f.status} />

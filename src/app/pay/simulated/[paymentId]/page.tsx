@@ -12,7 +12,7 @@ export default async function SimulatedPay({ params }: { params: Promise<{ payme
   if (!p || p.ownerId !== owner || p.provider !== "simulated") notFound();
   return (
     <div className="mx-auto max-w-md space-y-5">
-      <div className="rounded-2xl border-2 border-dashed border-amber bg-amber-soft p-5 text-amber">
+      <div className="rounded-none border-2 border-dashed border-amber bg-amber-soft p-5 text-amber">
         <p className="text-sm font-semibold uppercase tracking-wide">Симулирано плащане</p>
         <p className="mt-1 text-sm">Това е демо. Няма реална транзакция, няма карта и няма Stripe. Използва се същата сървърна логика като при потвърдено плащане.</p>
       </div>

@@ -150,7 +150,7 @@ function ExternalLinkForm({ onAdded }: { onAdded: (id: string) => void }) {
         <div className="sm:col-span-2"><label className="label" htmlFor="x-title">Кратко заглавие (по желание)</label>
           <input id="x-title" name="title" maxLength={120} className="field" /></div>
         {err && <p role="alert" className="text-sm text-amber sm:col-span-2">{err}</p>}
-        {msg && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand-ink sm:col-span-2">{msg}</p>}
+        {msg && <p role="status" className="rounded-none bg-brand-soft p-3 text-sm text-brand-ink sm:col-span-2">{msg}</p>}
         <button className="btn-primary sm:col-span-2" disabled={busy}>Добави към запазените</button>
       </form>
     </section>

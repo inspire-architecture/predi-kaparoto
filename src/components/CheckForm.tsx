@@ -89,7 +89,7 @@ export function CheckForm(props: { propertyId: string; hasListingPlan: boolean; 
           <label className="label" htmlFor="cadastralId">Кадастрален идентификатор (ако е наличен)</label>
           <input id="cadastralId" name="cadastralId" className="field" defaultValue={props.knownCadastral ?? ""} placeholder="напр. 68134.903.1001.1.12" />
         </div>
-        <p className="rounded-xl bg-amber-soft p-3 text-xs text-amber">
+        <p className="rounded-none bg-amber-soft p-3 text-xs text-amber">
           Не качвай лична карта, ЕГН или пълен нотариален акт. За документи за собственост има отделна защитена проверка от адвокат.
         </p>
       </section>
@@ -100,7 +100,7 @@ export function CheckForm(props: { propertyId: string; hasListingPlan: boolean; 
         <p className="hint">Ако има конкретен въпрос, след доклада ще ти предложим преглед от архитект (+60 €).</p>
       </section>
 
-      {error && <p role="alert" className="rounded-xl bg-amber-soft p-3 text-sm text-amber">{error}</p>}
+      {error && <p role="alert" className="rounded-none bg-amber-soft p-3 text-sm text-amber">{error}</p>}
       <button className="btn-primary w-full py-3" disabled={busy}>{busy ? "Проверяваме материала…" : "Провери дали материалът е достатъчен"}</button>
       <p className="text-center text-xs text-ink-faint">Нищо не плащаш на тази стъпка.</p>
     </form>

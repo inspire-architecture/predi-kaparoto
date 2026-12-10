@@ -35,7 +35,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <p className="mb-4 text-sm text-ink-soft">Не искаме да платиш за доклад, който няма да ти помогне. Липсва:</p>
           <ul className="mb-5 space-y-2" data-testid="missing">
             {order.readiness.missing.map((m) => (
-              <li key={m.code} className="rounded-xl bg-amber-soft p-3 text-sm text-amber">{m.ask}</li>
+              <li key={m.code} className="rounded-none bg-amber-soft p-3 text-sm text-amber">{m.ask}</li>
             ))}
           </ul>
           <MaterialsForm orderId={order.id} missing={order.readiness.missing.map((m) => m.code)} />
@@ -50,7 +50,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <li>✓ Файлове: {files.length} (частни, видими само за теб)</li>
           </ul>
           {order.readiness.limitations.length > 0 && (
-            <div className="mb-4 rounded-xl bg-paper p-3 text-sm">
+            <div className="mb-4 rounded-none bg-paper p-3 text-sm">
               <p className="font-medium">Какво докладът няма да покрие</p>
               <ul className="mt-1 list-disc pl-5 text-ink-soft">{order.readiness.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
             </div>
@@ -81,7 +81,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <ReportView report={report} />
           <Section title="Преглед от архитект">
             {archPaid ? (
-              <p className="rounded-xl bg-brand-soft p-3 text-sm text-brand-ink" data-testid="architect-queued">
+              <p className="rounded-none bg-brand-soft p-3 text-sm text-brand-ink" data-testid="architect-queued">
                 Заявката е приета: „{arch?.question}“. Архитект ще прегледа плана и доклада (пилотен срок до 3 работни дни). Статусът: {arch?.status === "queued" ? "в опашка" : arch?.status}.
               </p>
             ) : (

@@ -11,43 +11,40 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }, // not publicly launched
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f2f0ec" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f0f0ee" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const account = await currentAccount();
   return (
     <html lang="bg">
       <body className="min-h-dvh">
-        {/* Blurred brick-city backdrop with a light veil so text panels stay calm. */}
-        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage: "url(/img/bg-city-blur.webp)" }} />
-        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#f2f0ec]/60" />
         <SiteHeader mode={modeSummary()} signedIn={!!account} />
-        <main className="mx-auto max-w-[1360px] px-3 pb-4 pt-5 sm:px-5">{children}</main>
-        <footer className="mx-auto max-w-[1360px] px-3 pb-4 sm:px-5">
-          <div className="panel-dark grid gap-8 p-8 sm:grid-cols-[1.4fr_1fr_1fr] sm:p-12">
+        <main className="mx-auto max-w-[1240px] px-4 pb-16 pt-8 sm:px-6">{children}</main>
+        <footer className="border-t border-line">
+          <div className="mx-auto grid max-w-[1240px] gap-8 px-4 py-12 sm:grid-cols-[1.4fr_1fr_1fr] sm:px-6">
             <div>
-              <p className="text-lg font-extrabold tracking-tight">Преди капарото<span className="text-brand">.</span></p>
-              <p className="mt-3 max-w-sm text-sm text-white/60">
+              <p className="text-[15px] font-semibold text-brand">Преди капарото</p>
+              <p className="mt-3 max-w-sm text-sm text-ink-soft">
                 Не продаваме имоти. Не взимаме комисиона. Агенциите не влияят на класирането и на анализа.
               </p>
             </div>
             <div className="text-sm">
-              <p className="eyebrow !text-white/40">Продукт</p>
-              <ul className="mt-3 space-y-2 text-white/80">
-                <li><Link href="/?go=1#search">Търсене</Link></li>
-                <li><Link href="/saved">Запазени и сравнение</Link></li>
-                <li><Link href="/#pricing">Цени</Link></li>
+              <p className="eyebrow !text-ink-faint">Продукт</p>
+              <ul className="mt-3 space-y-2 text-ink-soft">
+                <li><Link href="/?go=1#search" className="hover:text-brand">Търсене</Link></li>
+                <li><Link href="/saved" className="hover:text-brand">Запазени и сравнение</Link></li>
+                <li><Link href="/#pricing" className="hover:text-brand">Цени</Link></li>
               </ul>
             </div>
             <div className="text-sm">
-              <p className="eyebrow !text-white/40">Компания</p>
-              <ul className="mt-3 space-y-2 text-white/80">
-                <li><Link href="/how-we-work">Как работим</Link></li>
-                <li><Link href="/account">Профил и плащания</Link></li>
-                <li><Link href="/admin">Администрация</Link></li>
+              <p className="eyebrow !text-ink-faint">Компания</p>
+              <ul className="mt-3 space-y-2 text-ink-soft">
+                <li><Link href="/how-we-work" className="hover:text-brand">Как работим</Link></li>
+                <li><Link href="/account" className="hover:text-brand">Профил и плащания</Link></li>
+                <li><Link href="/admin" className="hover:text-brand">Администрация</Link></li>
               </ul>
             </div>
-            <p className="text-xs text-white/40 sm:col-span-3">© 2026 Преди капарото · пилотна версия</p>
+            <p className="text-xs text-ink-faint sm:col-span-3">© 2026 Преди капарото · пилотна версия</p>
           </div>
         </footer>
       </body>

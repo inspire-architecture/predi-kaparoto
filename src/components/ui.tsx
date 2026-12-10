@@ -26,7 +26,7 @@ export function StatusPill({ status }: { status: FindingStatus }) {
 export function PropertyVisual({ hue, demo, label }: { hue: number; demo: boolean; label: string }) {
   return (
     <div
-      className="relative flex aspect-[4/3] w-full items-end overflow-hidden rounded-xl"
+      className="relative flex aspect-[4/3] w-full items-end overflow-hidden rounded-none"
       style={{ background: `linear-gradient(140deg, hsl(${hue} 22% 86%), hsl(${(hue + 40) % 360} 18% 74%))` }}
       role="img"
       aria-label={demo ? `Илюстрация (демо имот): ${label}` : `Илюстрация: ${label}`}
@@ -39,7 +39,7 @@ export function PropertyVisual({ hue, demo, label }: { hue: number; demo: boolea
           <line x1="58" y1="54" x2="102" y2="54" />
         </g>
       </svg>
-      <span className="relative m-2 rounded-md bg-white/80 px-2 py-0.5 text-[11px] text-ink-soft">
+      <span className="relative m-2 rounded-none bg-white/80 px-2 py-0.5 text-[11px] text-ink-soft">
         {demo ? "Илюстрация · няма снимки на демо имот" : "Снимките остават при източника"}
       </span>
     </div>

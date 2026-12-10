@@ -10,5 +10,5 @@ export function SavedCount() {
     return onSavedChange(upd);
   }, []);
   if (!n) return null;
-  return <span className="ml-1 rounded-full bg-brand-soft px-1.5 text-xs text-brand-ink">{n}</span>;
+  return <span className="ml-1 bg-brand px-1.5 text-white text-xs">{n}</span>;
 }

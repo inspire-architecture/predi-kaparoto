@@ -31,7 +31,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <h2 className="mb-3 font-medium">Основни стъпки (без лични данни)</h2>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5" data-testid="analytics">
           {([["search", "Търсения"], ["property_saved", "Запазени имоти"], ["check_started", "Започнати проверки"], ["report_paid", "Платени доклади"], ["architect_requested", "Заявки за архитект"]] as const).map(([k, l]) => (
-            <div key={k} className="rounded-xl bg-paper p-3"><dt className="text-ink-faint">{l}</dt><dd className="text-2xl">{counts[k]}</dd></div>
+            <div key={k} className="rounded-none bg-paper p-3"><dt className="text-ink-faint">{l}</dt><dd className="text-2xl">{counts[k]}</dd></div>
           ))}
         </dl>
       </section>
@@ -50,7 +50,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {runs.length === 0 ? <p className="text-sm text-ink-faint">Няма.</p> : (
           <ul className="space-y-3 text-sm">
             {runs.map((r) => (
-              <li key={r.id} className="rounded-xl border border-line p-3">
+              <li key={r.id} className="rounded-none border border-line p-3">
                 <p><b>{r.fileName}</b> · {r.sourceId} · {fmtDate(r.at)}</p>
                 <p className="text-ink-soft">нови {r.created} · обновени {r.updated} · без промяна {r.unchanged} · свалени {r.removed} · сигурно съвпадение {r.mergedBySecureMatch} · възможни дубликати {r.possibleDuplicates} · грешки {r.errors.length}</p>
                 {r.errors.length > 0 && (
@@ -71,7 +71,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <ul className="space-y-2 text-sm">
           {dups.map((d) => {
             const a = listings.find((l) => l.id === d.listingA), b = listings.find((l) => l.id === d.listingB);
-            return <li key={d.id} className="rounded-xl bg-paper p-3"><b>{a?.externalId}</b> ↔ <b>{b?.externalId}</b> · {d.status === "open" ? "за преглед" : d.status}<br /><span className="text-ink-soft">{d.reason}</span></li>;
+            return <li key={d.id} className="rounded-none bg-paper p-3"><b>{a?.externalId}</b> ↔ <b>{b?.externalId}</b> · {d.status === "open" ? "за преглед" : d.status}<br /><span className="text-ink-soft">{d.reason}</span></li>;
           })}
         </ul>
       </section>

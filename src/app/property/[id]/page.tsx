@@ -60,7 +60,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
               ))}
             </dl>
             {p.planFacts && (
-              <div className="mt-5 rounded-xl bg-paper p-4 text-sm">
+              <div className="mt-5 rounded-none bg-paper p-4 text-sm">
                 <p className="font-medium">{p.planFacts.label}</p>
                 <p className="text-ink-soft">
                   {p.planFacts.rooms.map((r) => r.name + (r.area ? ` ${r.area} m²` : "")).join(" · ")}
@@ -73,7 +73,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
           <Section title="Оферти за този имот" aside={<span className="text-xs text-ink-faint">{offers.length} източника</span>}>
             <ul className="space-y-3">
               {offers.map((o) => (
-                <li key={o.listingId} className="rounded-xl border border-line p-3 text-sm">
+                <li key={o.listingId} className="rounded-none border border-line p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{o.sourceName}</span>
                     <a href={o.url} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-ink hover:underline">Оригинална обява ↗</a>

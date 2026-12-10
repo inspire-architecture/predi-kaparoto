@@ -22,15 +22,16 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const Heading = landing ? "h2" : "h1";
 
   return (
-    <div className="space-y-3">
+    <div>
       {landing && <Hero total={props.length} />}
       {landing && <Features />}
+      {landing && <About />}
 
-      <section id="search" className="scroll-mt-24 rounded-[26px] bg-panel/60 p-3 sm:p-5">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3 px-2 pt-2">
+      <section id="search" className={`scroll-mt-24 ${landing ? "border-t border-line py-14" : ""}`}>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">Търсене · безплатно, без регистрация</p>
-          <Heading className={`display mt-2 ${landing ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"}`}>{landing ? "Започни с критериите си" : "Намери своя имот"}</Heading>
+          <Heading className={`display mt-2 ${landing ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"}`}>{landing ? "Търсене:" : "Намери своя имот"}</Heading>
         </div>
         <p className="max-w-sm text-sm text-ink-soft">Само апартаменти за продажба в София. Ние сме на твоя страна, дори да решиш да не купиш.</p>
       </div>
@@ -46,7 +47,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </Filter>
 
           <Filter label="Квартали" imp="district_imp" impValue={v("district_imp")}>
-            <div className="grid max-h-44 grid-cols-2 gap-x-3 gap-y-1 overflow-y-auto rounded-xl border border-line p-2.5 text-sm">
+            <div className="grid max-h-44 grid-cols-2 gap-x-3 gap-y-1 overflow-y-auto rounded-none border border-line p-2.5 text-sm">
               {DISTRICTS.map((d) => (
                 <label key={d} className="flex items-center gap-2">
                   <input type="checkbox" name="district" value={d} defaultChecked={vs("district").includes(d)} className="accent-ink" />
@@ -127,71 +128,103 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   );
 }
 
+const ARROW = "↘";
+
 function Hero({ total }: { total: number }) {
   return (
-    <section className="card relative overflow-hidden p-6 sm:p-10 lg:p-14">
-      <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr]">
-        <div>
-          <p className="eyebrow">Независим помощник за купувачи · София</p>
-          <h1 className="display mt-5 text-[2.7rem] sm:text-6xl lg:text-[4.6rem]">
-            Провери имота преди капарото<span className="text-brand">.</span>
-          </h1>
-          <p className="mt-6 max-w-lg text-base text-ink-soft sm:text-lg">
-            Търсиш, сравняваш и проверяваш апартамент от твоята страна на масата. Не продаваме имоти и не взимаме комисиона.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-2">
-            <a href="#search" className="btn-primary px-6 py-3.5">Започни търсене ↗</a>
-            <a href="#pricing" className="btn-secondary px-6 py-3.5">Виж цените</a>
-          </div>
-          <ul className="mt-8 flex flex-wrap gap-2 text-xs text-ink-soft">
-            {["Една карта за имот, всички оферти", "Ясно какво не знаем", `${total} имота в пилота`].map((c) => (
-              <li key={c} className="rounded-full bg-panel px-3 py-1.5">{c}</li>
-            ))}
-          </ul>
+    <section>
+      <h1 className="max-w-5xl text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.035em] text-brand sm:text-6xl lg:text-[5.2rem]">
+        Провери имота преди капарото
+      </h1>
+      <div className="mt-6 grid gap-6 sm:grid-cols-2 sm:items-end">
+        <p className="max-w-md text-sm text-ink-soft sm:text-base">
+          (Независим помощник за купувачи на апартаменти в София. На <span className="text-brand">твоя страна</span>, дори да решиш да не купиш.)
+        </p>
+        <div className="sm:justify-self-end sm:text-right">
+          <p className="text-sm text-ink-soft sm:text-base">Търсенето е безплатно и без регистрация</p>
+          <a href="#search" className="btn-primary mt-3 w-full px-8 sm:w-72">{ARROW} Започни търсене</a>
         </div>
-        <div className="relative">
-          <div className="aspect-square overflow-hidden rounded-[32px] bg-[#f6f6f4]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/img/hero-block.webp" alt="Илюстрация: жилищна сграда, сглобена от тухлички" className="h-full w-full object-cover" width={1000} height={1000} />
+      </div>
+      <div className="mt-8 border border-line">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/img/hero-city.webp" alt="Илюстрация: квартал от панелни блокове и къщи, сглобен от тухлички" className="block h-48 w-full object-cover sm:h-72" width={1800} height={595} />
+      </div>
+      <dl className="grid grid-cols-2 gap-y-8 py-14 text-center sm:grid-cols-4">
+        {[
+          ["0 €", "Търсене и сравнение"],
+          ["19 €", "Доклад за един имот"],
+          ["3", "Имота в сравнението"],
+          [String(total), "Демо имота в пилота"],
+        ].map(([n, l]) => (
+          <div key={l}>
+            <dt className="numeral text-5xl sm:text-6xl">{n}</dt>
+            <dd className="mt-2 text-xs font-semibold text-brand sm:text-sm">{l}</dd>
           </div>
-          <div className="absolute -bottom-3 left-4 right-4 flex items-center justify-between gap-3 rounded-[22px] bg-ink px-5 py-4 text-white sm:left-8 sm:right-auto">
-            <div>
-              <p className="text-xs text-white/60">Доклад за един имот</p>
-              <p className="text-2xl font-extrabold tracking-tight">19 €<span className="ml-2 text-xs font-medium text-white/60">без абонамент</span></p>
-            </div>
-            <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-brand text-ink">↗</span>
-          </div>
-        </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function Tile({ title, href, children }: { title: string; href: string; children?: React.ReactNode }) {
+  return (
+    <a href={href} className="card-blue group flex min-h-44 flex-col justify-between p-5 transition hover:bg-brand-soft sm:min-h-52 sm:p-6">
+      <div>
+        <h3 className="text-lg font-medium text-brand">{title}</h3>
+        {children && <p className="mt-2 text-sm text-ink-soft">{children}</p>}
+      </div>
+      <span className="text-xs font-semibold text-brand">{ARROW} Научи повече</span>
+    </a>
+  );
+}
+
+function Features() {
+  return (
+    <section className="border-t border-line py-14">
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <h2 className="display text-3xl sm:text-4xl">Какво правим:</h2>
+        <p className="max-w-sm text-sm text-ink-soft sm:justify-self-end">
+          Всичко от първото търсене до проверката на материала, преди да платиш капаро.
+        </p>
+      </div>
+      <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Tile title="Търсене" href="/?go=1#search">Задължителни и желателни условия. Една карта за имот с всички оферти.</Tile>
+        <Tile title="Сравнение" href="/saved">До 3 имота един до друг, включително външна обява.</Tile>
+        <a href="#pricing" className="mx-auto grid aspect-square w-full max-w-[15rem] place-items-center rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-[#002be0] sm:max-w-none lg:w-[85%]">
+          {ARROW} Виж цените
+        </a>
+        <a href="/how-we-work" className="relative flex min-h-44 flex-col justify-between overflow-hidden bg-brand p-5 text-white sm:min-h-52 sm:p-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/img/block-blue.webp" alt="" aria-hidden className="absolute -right-6 -bottom-8 h-[115%] w-auto opacity-90" />
+          <h3 className="relative text-lg font-medium">Доклад преди капаро</h3>
+          <span className="relative text-xs font-semibold">{ARROW} Научи повече</span>
+        </a>
+        <Tile title="Преглед от архитект" href="/how-we-work">По желание, само при конкретен въпрос към плана.</Tile>
+        <Tile title="Юрист и оглед" href="/how-we-work">Отделни заявки. Цена и срок след изясняване.</Tile>
       </div>
     </section>
   );
 }
 
-function Features() {
-  const items = [
-    { icon: "⌕", t: "Търсене", d: "Задължителни и желателни условия. Една карта за имот с всички оферти, цени и дата на проверка." },
-    { icon: "⇄", t: "Сравнение", d: "Запази и сравни до 3 имота един до друг. Добави и външна обява с линк." },
-    { icon: "✓", t: "Проверка", d: "Качи план и снимки. Докладът показва потвърдено, разминаване и непроверено." },
-  ];
+function About() {
   return (
-    <section className="panel-dark relative overflow-hidden p-6 sm:p-10 lg:p-14">
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-end">
-        <div>
-          <p className="eyebrow !text-brand">Какво получаваш</p>
-          <h2 className="display mt-4 text-4xl sm:text-5xl">От обявата до решението<span className="text-brand">.</span></h2>
+    <section className="border-t border-line py-14">
+      <h2 className="display text-3xl text-brand sm:text-4xl">За нас:</h2>
+      <div className="mt-8 grid gap-6 md:grid-cols-[1.4fr_1fr]">
+        <div className="border border-line bg-surface">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/img/block-gray.webp" alt="Илюстрация: жилищна сграда, сглобена от тухлички" className="mx-auto block h-72 w-auto object-contain sm:h-96" loading="lazy" width={900} height={900} />
         </div>
-        <p className="max-w-md text-white/65 lg:justify-self-end">
-          Показваме какво е потвърдено, какво се разминава и какво не знаем. Без присъди и без натиск.
-        </p>
-      </div>
-      <div className="mt-10 grid gap-3 md:grid-cols-3">
-        {items.map((i, n) => (
-          <article key={i.t} className={`rounded-[26px] bg-surface p-6 text-ink ${n === 1 ? "md:translate-y-4" : ""}`}>
-            <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-brand-soft text-lg font-bold text-brand-ink">{i.icon}</span>
-            <h3 className="mt-5 text-lg font-bold tracking-tight">{i.t}</h3>
-            <p className="mt-2 text-sm text-ink-soft">{i.d}</p>
-          </article>
-        ))}
+        <div className="flex flex-col justify-between gap-6">
+          <div>
+            <p className="font-medium text-brand">Преди капарото</p>
+            <p className="mt-3 text-sm text-ink-soft">
+              Не продаваме имоти и не взимаме комисиона. Агенциите не плащат за позиция. Показваме обявената цена и историята ѝ,
+              отбелязваме какво е потвърдено и какво не знаем, и казваме какво липсва, преди да платиш.
+            </p>
+          </div>
+          <a href="/how-we-work" className="btn-primary w-full">{ARROW} Как работим</a>
+        </div>
       </div>
     </section>
   );
@@ -200,19 +233,21 @@ function Features() {
 function Steps() {
   const steps = [
     ["Опиши какво търсиш", "Бюджет, квартали, площ, спални. Маркираш кое е задължително."],
-    ["Избери имот и качи материали", "План, снимки и кадастрален номер, ако го имаш. Казваме какво липсва, преди да платиш."],
+    ["Избери имот и качи материали", "План, снимки и кадастрален номер. Казваме какво липсва, преди да платиш."],
     ["Получи доклада", "Три раздела и едно следващо действие. Без присъда „купи“ или „не купувай“."],
   ];
   return (
-    <section className="card p-7 sm:p-12">
-      <p className="eyebrow">Как работи</p>
-      <h2 className="display mt-3 text-3xl sm:text-4xl">Три стъпки</h2>
-      <ol className="mt-8 grid gap-3 md:grid-cols-3">
+    <section className="relative overflow-hidden border-t border-line py-14">
+      <svg aria-hidden viewBox="0 0 1200 220" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-24 h-40 w-full">
+        <path d="M0 170 C 180 230, 300 40, 470 80 S 760 200, 900 90 S 1120 10, 1200 60" fill="none" stroke="#0a3cff" strokeWidth="14" strokeLinecap="round" />
+      </svg>
+      <h2 className="display relative text-3xl text-brand sm:text-4xl">Как работи</h2>
+      <ol className="relative mt-32 grid gap-10 sm:mt-40 md:grid-cols-3">
         {steps.map(([t, d], i) => (
-          <li key={t} className="rounded-[22px] bg-panel p-6">
-            <p className="text-xs font-bold tracking-[0.14em] text-brand-ink">СТЪПКА 0{i + 1}</p>
-            <h3 className="mt-6 text-lg font-bold tracking-tight">{t}</h3>
-            <p className="mt-2 text-sm text-ink-soft">{d}</p>
+          <li key={t}>
+            <p className="numeral text-6xl sm:text-7xl">0{i + 1}</p>
+            <h3 className="mt-3 text-sm font-semibold text-brand">{t}</h3>
+            <p className="mt-1 max-w-xs text-sm text-ink-soft">{d}</p>
           </li>
         ))}
       </ol>
@@ -222,25 +257,25 @@ function Steps() {
 
 function Pricing() {
   return (
-    <section id="pricing" className="scroll-mt-24 card p-7 sm:p-12">
-      <p className="eyebrow">Цени</p>
-      <h2 className="display mt-3 text-3xl sm:text-4xl">Плащаш за проверка, не за абонамент</h2>
-      <div className="mt-8 grid gap-3 lg:grid-cols-3">
-        <div className="rounded-[22px] bg-panel p-7">
-          <p className="text-sm text-ink-soft">Търсене и сравнение</p>
-          <p className="display mt-4 text-5xl">0 €</p>
-          <p className="mt-4 text-sm text-ink-soft">Без регистрация. Запазване и сравнение до 3 имота.</p>
+    <section id="pricing" className="scroll-mt-24 border-t border-line py-14">
+      <h2 className="display text-3xl sm:text-4xl">Цени:</h2>
+      <p className="mt-3 max-w-md text-sm text-ink-soft">Плащаш за конкретна проверка. Без абонамент.</p>
+      <div className="mt-10 grid gap-3 lg:grid-cols-3">
+        <div className="card-blue p-7">
+          <p className="text-sm font-semibold text-brand">Търсене и сравнение</p>
+          <p className="numeral mt-6 text-6xl">0 €</p>
+          <p className="mt-6 text-sm text-ink-soft">Без регистрация. Запазване и сравнение до 3 имота.</p>
         </div>
-        <div className="panel-dark p-7">
-          <p className="text-sm text-white/60">Доклад за един имот</p>
-          <p className="display mt-4 text-5xl text-brand">19 €</p>
-          <p className="mt-4 text-sm text-white/70">Проверяваме дали материалите стигат, преди да платиш. По желание +60 € за архитект при конкретен въпрос (общо 79 €).</p>
-          <a href="#search" className="btn-accent mt-6">Избери имот ↗</a>
+        <div className="bg-brand p-7 text-white">
+          <p className="text-sm font-semibold">Доклад за един имот</p>
+          <p className="mt-6 text-6xl font-light leading-none tracking-[-0.04em]">19 €</p>
+          <p className="mt-6 text-sm text-white/85">Първо проверяваме дали материалите стигат. По желание +60 € за архитект при конкретен въпрос (общо 79 €).</p>
+          <a href="#search" className="btn mt-6 bg-white text-brand hover:bg-brand-soft">{ARROW} Избери имот</a>
         </div>
-        <div className="rounded-[22px] bg-panel p-7">
-          <p className="text-sm text-ink-soft">Юрист и оглед на място</p>
-          <p className="display mt-4 text-3xl">По запитване</p>
-          <p className="mt-4 text-sm text-ink-soft">Отделни заявки. Казваме цена и срок, след като изясним задачата.</p>
+        <div className="card-blue p-7">
+          <p className="text-sm font-semibold text-brand">Юрист и оглед на място</p>
+          <p className="mt-6 text-3xl font-light leading-none text-brand">По запитване</p>
+          <p className="mt-6 text-sm text-ink-soft">Отделни заявки. Казваме цена и срок, след като изясним задачата.</p>
         </div>
       </div>
     </section>
@@ -253,21 +288,18 @@ function Faq() {
     ["Проверявате ли собствеността?", "Не в автоматичния доклад. Там собствеността е отбелязана като „не е проверено“. За това е юристът."],
     ["Какви документи искате?", "План, снимки и кадастрален номер. Не искаме ЕГН, лична карта или пълен нотариален акт."],
     ["Обявената цена ли е реалната?", "Не непременно. Показваме обявената цена и историята ѝ. Цената на сделката може да е различна."],
+    ["Какво става, ако материалите не стигат?", "Казваме точно какво липсва и не предлагаме плащане, докато не го добавиш."],
   ];
   return (
-    <section className="grid gap-3 lg:grid-cols-[1fr_1.6fr]">
-      <div className="card p-7 sm:p-12">
-        <p className="eyebrow">Въпроси</p>
-        <h2 className="display mt-3 text-3xl sm:text-4xl">Честно и накратко</h2>
-        <Link href="/how-we-work" className="mt-6 inline-block text-sm underline">Как работим ↗</Link>
-      </div>
-      <div className="card divide-y divide-line p-3 sm:p-6">
+    <section className="panel-dark -mx-4 grid gap-10 px-4 py-14 sm:-mx-6 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:px-10">
+      <h2 className="display text-3xl sm:text-4xl">Чести въпроси</h2>
+      <div className="border-t border-white/20">
         {qa.map(([q, a]) => (
-          <details key={q} className="group px-4 py-4">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
-              {q}<span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-panel text-sm transition group-open:rotate-45">+</span>
+          <details key={q} className="group border-b border-white/20">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-3 py-4 text-sm transition hover:bg-brand group-open:bg-brand">
+              {q}<span aria-hidden className="shrink-0 transition group-open:rotate-90">↗</span>
             </summary>
-            <p className="mt-3 text-sm text-ink-soft">{a}</p>
+            <p className="px-3 py-4 text-sm text-white/75">{a}</p>
           </details>
         ))}
       </div>
@@ -277,16 +309,12 @@ function Faq() {
 
 function FinalCta() {
   return (
-    <section className="grid overflow-hidden rounded-[36px] bg-brand lg:grid-cols-[1.1fr_1fr]">
-      <div className="px-7 py-12 sm:px-12 sm:py-16">
-        <h2 className="display max-w-xl text-4xl sm:text-5xl">Провери, преди да дадеш капаро.</h2>
-        <div className="mt-8 flex flex-wrap gap-2">
-          <a href="#search" className="btn-dark px-6 py-3.5">Започни търсене ↗</a>
-          <Link href="/saved" className="btn bg-surface px-6 py-3.5 text-ink">Запазени имоти</Link>
-        </div>
+    <section className="grid gap-6 border-t border-line py-14 sm:grid-cols-2 sm:items-end">
+      <h2 className="display text-3xl sm:text-4xl">Провери, преди да дадеш капаро</h2>
+      <div className="flex flex-wrap gap-2 sm:justify-end">
+        <a href="#search" className="btn-primary px-8">{ARROW} Започни търсене</a>
+        <Link href="/saved" className="btn-secondary px-8">Запазени имоти</Link>
       </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/img/city.webp" alt="" aria-hidden className="h-56 w-full object-cover lg:h-full" loading="lazy" />
     </section>
   );
 }
@@ -296,7 +324,7 @@ function Filter({ label, imp, impValue, children }: { label: string; imp: string
     <fieldset>
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <legend className="text-sm font-medium">{label}</legend>
-        <select name={imp} defaultValue={impValue || "nice"} aria-label={`${label}: важност`} className="rounded-lg border border-line bg-paper px-1.5 py-0.5 text-xs text-ink-soft">
+        <select name={imp} defaultValue={impValue || "nice"} aria-label={`${label}: важност`} className="rounded-none border border-line bg-paper px-1.5 py-0.5 text-xs text-ink-soft">
           <option value="must">задължително</option>
           <option value="nice">желателно</option>
         </select>
@@ -346,7 +374,7 @@ function ResultCard({ r }: { r: MatchResult }) {
             <Reasons title="Не знаем" items={r.unknowns} icon="?" cls="text-ink-soft" />
           </div>
 
-          <ul className="divide-y divide-line rounded-xl border border-line text-sm">
+          <ul className="divide-y divide-line rounded-none border border-line text-sm">
             {r.offers.map((o) => (
               <li key={o.listingId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                 <span className="min-w-0 truncate">{o.sourceName}</span>

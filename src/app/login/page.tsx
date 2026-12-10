@@ -23,10 +23,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </section>
       <section className="card p-8 sm:p-12">
         {sp.expired && (
-          <p role="alert" className="mb-4 rounded-2xl bg-amber-soft p-3 text-sm text-amber">Линкът е изтекъл или вече е използван. Поискай нов.</p>
+          <p role="alert" className="mb-4 rounded-none bg-amber-soft p-3 text-sm text-amber">Линкът е изтекъл или вече е използван. Поискай нов.</p>
         )}
         {next.startsWith("/orders/") && (
-          <p className="mb-4 rounded-2xl bg-panel p-3 text-sm text-ink-soft">Влез, за да платиш. Поръчката ти остава запазена.</p>
+          <p className="mb-4 rounded-none bg-panel p-3 text-sm text-ink-soft">Влез, за да платиш. Поръчката ти остава запазена.</p>
         )}
         <h2 className="text-xl font-medium">Влез с имейл</h2>
         <p className="mt-1 mb-6 text-sm text-ink-soft">Ще получиш еднократен линк за вход.</p>
