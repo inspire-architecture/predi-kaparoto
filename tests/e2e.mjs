@@ -123,7 +123,8 @@ ok(unauth.status() === 401, "checkout API requires login (401)");
 await loginViaPay(page, "kupuvach@example.com");
 ok(page.url().includes(orderUrl.split("/orders/")[1].split("?")[0]), "after login the same order is kept (anonymous data moved to account)");
 await page.getByRole("button", { name: /Плати 19 €/ }).click();
-await page.getByText("Симулирано плащане").first().waitFor();
+await page.waitForURL(/\/pay\/simulated\//);
+await page.getByRole("button", { name: "Потвърди симулираното плащане" }).waitFor();
 await page.screenshot({ path: `${SHOTS}/desktop-simulated-pay.png` });
 await page.getByRole("button", { name: "Потвърди симулираното плащане" }).click();
 await page.getByTestId("report").waitFor({ timeout: 20000 });
@@ -206,6 +207,58 @@ if (DATA && process.env.E2E_WEBHOOK_SECRET) {
 }
 
 // ---------- Mobile ----------
+// ---------- Listing a property (free, reviewed before publishing) ----------
+{
+  const lp = await ctx.newPage();
+  await lp.goto(`${BASE}/list-property`);
+  ok(lp.url().includes("/list-property"), "list-property: signed-in user sees the form");
+  await lp.getByRole("button", { name: "Агенция" }).click();
+  await lp.fill("#lp-agency", "Тест Имоти ООД");
+  await lp.fill("#lp-title", "E2E тристаен в Изток");
+  await lp.selectOption("#lp-district", "Изток");
+  await lp.fill("#lp-price", "260000");
+  await lp.fill("#lp-net", "88");
+  await lp.fill("#lp-bed", "2");
+  await lp.fill("#lp-desc", "Тристаен апартамент с две спални, тераса и паркомясто в двора.");
+  await lp.getByRole("button", { name: "Изпрати за преглед" }).click();
+  ok(await lp.getByRole("alert").innerText().then((t) => /Потвърди|декларира/i.test(t)).catch(() => false) || (await lp.locator("input[name=rightsDeclared]:invalid").count()) === 1, "list-property: rights declaration required");
+  await lp.check("input[name=rightsDeclared]");
+  await lp.getByRole("button", { name: "Изпрати за преглед" }).click();
+  await lp.getByTestId("submission-done").waitFor();
+  await lp.screenshot({ path: `${SHOTS}/list-property.png`, fullPage: true });
+  ok((await lp.getByTestId("my-submissions").innerText()).includes("Чака преглед"), "list-property: shows pending status");
+  await lp.goto(`${BASE}/?go=1&district=Изток`);
+  ok(!(await lp.content()).includes("E2E тристаен в Изток"), "list-property: pending listing not in search");
+
+  const ad = await browser.newContext();
+  const ap = await ad.newPage();
+  await ap.goto(`${BASE}/admin`);
+  await ap.fill("input[name=token]", process.env.E2E_ADMIN_TOKEN ?? "local-admin");
+  await ap.getByRole("button", { name: "Вход" }).click();
+  await ap.getByTestId("admin-submissions").waitFor();
+  const item = ap.locator("[data-testid=admin-submissions] li", { hasText: "E2E тристаен в Изток" });
+  ok(await item.count() === 1, "admin: pending submission listed");
+  await item.getByRole("button", { name: "Публикувай" }).click();
+  await ap.waitForURL(/\/admin/);
+  ok(!(await ap.getByTestId("admin-submissions").innerText()).includes("E2E тристаен в Изток"), "admin: published submission leaves the queue");
+  await ad.close();
+
+  await lp.goto(`${BASE}/list-property`);
+  ok((await lp.getByTestId("my-submissions").innerText()).includes("Публикувана"), "list-property: shows published status");
+  await lp.goto(`${BASE}/?go=1&district=Изток`);
+  ok((await lp.content()).includes("E2E тристаен в Изток"), "list-property: published listing appears in search");
+
+  const anon = await browser.newContext();
+  const an = await anon.newPage();
+  await an.goto(`${BASE}/list-property`);
+  ok(an.url().includes("/login?next=%2Flist-property") || an.url().includes("/login?next=/list-property"), "list-property: signed out redirects to login");
+  await an.goto(`${BASE}/how-we-earn`);
+  ok(await an.locator("h1").count() === 1 && (await an.getByTestId("earn-not").innerText()).includes("Комисиона"), "how-we-earn: page renders");
+  await an.screenshot({ path: `${SHOTS}/how-we-earn.png`, fullPage: true });
+  await anon.close();
+  await lp.close();
+}
+
 const m = await browser.newContext({ ...devices["iPhone 13"] });
 const mp = await m.newPage();
 await mp.goto(`${BASE}/?go=1&budget=200000`);

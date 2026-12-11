@@ -40,6 +40,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <p className="eyebrow !text-ink-faint">Компания</p>
               <ul className="mt-3 space-y-2 text-ink-soft">
                 <li><Link href="/how-we-work" className="hover:text-brand">Как работим</Link></li>
+                <li><Link href="/how-we-earn" className="hover:text-brand">Как печелим</Link></li>
+                <li><Link href="/list-property" className="hover:text-brand">Листвай имот</Link></li>
                 <li><Link href="/account" className="hover:text-brand">Профил и плащания</Link></li>
                 <li><Link href="/admin" className="hover:text-brand">Администрация</Link></li>
               </ul>

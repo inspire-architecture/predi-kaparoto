@@ -285,3 +285,36 @@ export interface LoginToken {
   expiresAt: string;
   usedAt?: string;
 }
+
+/**
+ * A listing sent in by an owner or agency through the site. It stays private
+ * until an admin reviews it; publishing creates a public Property + Listing.
+ * Listing is free and never affects ranking or reports.
+ */
+export interface ListingSubmission {
+  id: string;
+  ownerId: string;             // account that sent it
+  contactEmail: string;        // never shown publicly
+  role: "owner" | "agency";
+  agencyName?: string;
+  title: string;
+  district: string;
+  priceEur: number;
+  areaNet: number | null;
+  areaGross: number | null;
+  bedrooms: number | null;
+  floor: number | null;
+  totalFloors: number | null;
+  construction: Construction;
+  condition: Condition;
+  yearBuilt: number | null;
+  cadastralId: string | null;
+  url?: string;
+  description: string;
+  rightsDeclared: true;        // sender confirms they may publish this data
+  status: "pending_review" | "published" | "rejected";
+  reviewNote?: string;
+  propertyId?: string;
+  createdAt: string;
+  reviewedAt?: string;
+}

@@ -18,9 +18,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
   const store = await getStore();
-  const [sources, runs, dups, counts, listings, services] = await Promise.all([
+  const [sources, runs, dups, counts, listings, services, submissions] = await Promise.all([
     store.listSources(), store.listImportRuns(10), store.listDuplicates(), store.countAnalytics(), store.listListings(), store.listServiceRequests(),
+    store.listSubmissions(),
   ]);
+  const pendingSubs = submissions.filter((x) => x.status === "pending_review");
   const mode = modeSummary();
   return (
     <div className="space-y-6">
@@ -34,6 +36,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <div key={k} className="rounded-none bg-paper p-3"><dt className="text-ink-faint">{l}</dt><dd className="text-2xl">{counts[k]}</dd></div>
           ))}
         </dl>
+      </section>
+
+      <section id="submissions" className="card p-5" data-testid="admin-submissions">
+        <h2 className="mb-1 font-medium">Заявки за листване ({pendingSubs.length} чакат)</h2>
+        <p className="mb-3 text-sm text-ink-soft">Провери, че данните са правдоподобни и в описанието няма телефони, лични данни или реклама. Публикуването не дава по-добра позиция.</p>
+        {pendingSubs.length === 0 ? <p className="text-sm text-ink-faint">Няма чакащи.</p> : (
+          <ul className="space-y-3 text-sm">
+            {pendingSubs.map((x) => (
+              <li key={x.id} className="border border-line p-3">
+                <p><b>{x.title}</b> · {x.district} · {x.priceEur.toLocaleString("bg-BG")} € · {x.role === "agency" ? `агенция ${x.agencyName}` : "собственик"} · {fmtDate(x.createdAt)}</p>
+                <p className="text-ink-soft">площ {x.areaNet ?? "—"} / {x.areaGross ?? "—"} м² · спални {x.bedrooms ?? "—"} · етаж {x.floor ?? "—"}/{x.totalFloors ?? "—"} · {x.construction} · {x.condition} · КИ {x.cadastralId ?? "—"}</p>
+                <p className="mt-1 whitespace-pre-line text-ink-soft">{x.description}</p>
+                <form method="post" action={`/api/admin/submissions/${x.id}`} className="mt-2 flex flex-wrap gap-2">
+                  <input name="note" className="field max-w-xs" placeholder="Бележка (задължителна при отказ)" maxLength={300} />
+                  <button name="action" value="publish" className="btn-primary">Публикувай</button>
+                  <button name="action" value="reject" className="btn-secondary">Откажи</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="card p-5">

@@ -4,7 +4,7 @@ import type { Store } from "./types";
 import type {
   Account, LoginToken,
   AnalyticsEvent, AnalyticsName, ArchitectRequest, ImportRun, Listing, Order, OrderStatus, Payment,
-  PossibleDuplicate, Property, Report, ServiceRequest, Source, StoredFile,
+  ListingSubmission, PossibleDuplicate, Property, Report, ServiceRequest, Source, StoredFile,
 } from "../types";
 
 /**
@@ -162,4 +162,19 @@ export class SupabaseStore implements Store {
     return !!data?.value;
   }
   setFlag(name: string, value: boolean) { return this.ok(this.db.from("app_flags").upsert({ name, value })); }
+
+  private subRow(x: ListingSubmission) {
+    return { id: x.id, owner_id: x.ownerId, status: x.status, created_at: x.createdAt, doc: x };
+  }
+  insertSubmission(x: ListingSubmission) { return this.ok(this.db.from("listing_submissions").insert(this.subRow(x))); }
+  getSubmission(id: string) {
+    return this.one<ListingSubmission>(this.db.from("listing_submissions").select("doc").eq("id", id).maybeSingle());
+  }
+  updateSubmission(x: ListingSubmission) { return this.ok(this.db.from("listing_submissions").update(this.subRow(x)).eq("id", x.id)); }
+  listSubmissions() {
+    return this.docs<ListingSubmission>(this.db.from("listing_submissions").select("doc").order("created_at", { ascending: false }).limit(200));
+  }
+  listSubmissionsByOwner(ownerId: string) {
+    return this.docs<ListingSubmission>(this.db.from("listing_submissions").select("doc").eq("owner_id", ownerId).order("created_at", { ascending: false }));
+  }
 }

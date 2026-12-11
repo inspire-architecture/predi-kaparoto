@@ -1,6 +1,7 @@
 import type {
   Account,
   LoginToken,
+  ListingSubmission,
   AnalyticsEvent,
   AnalyticsName,
   ArchitectRequest,
@@ -97,4 +98,11 @@ export interface Store {
   // dev-only switches (local demo mode)
   getFlag(name: string): Promise<boolean>;
   setFlag(name: string, value: boolean): Promise<void>;
+
+  // listings sent in by owners/agencies (free, reviewed before publishing)
+  insertSubmission(x: ListingSubmission): Promise<void>;
+  getSubmission(id: string): Promise<ListingSubmission | null>;
+  updateSubmission(x: ListingSubmission): Promise<void>;
+  listSubmissions(): Promise<ListingSubmission[]>;
+  listSubmissionsByOwner(ownerId: string): Promise<ListingSubmission[]>;
 }

@@ -5,6 +5,7 @@ import type { Store } from "./types";
 import type {
   Account,
   LoginToken,
+  ListingSubmission,
   AnalyticsEvent,
   AnalyticsName,
   ArchitectRequest,
@@ -39,6 +40,7 @@ interface Db {
   flags: Record<string, boolean>;
   accounts: Account[];
   loginTokens: LoginToken[];
+  submissions: ListingSubmission[];
 }
 
 const empty = (): Db => ({
@@ -59,6 +61,7 @@ const empty = (): Db => ({
   flags: {},
   accounts: [],
   loginTokens: [],
+  submissions: [],
 });
 
 // One lock per process, shared across Next's separate module graphs.
@@ -274,4 +277,14 @@ export class LocalStore implements Store {
 
   getFlag(name: string) { return this.q((db) => !!db.flags[name]); }
   setFlag(name: string, value: boolean) { return this.tx((db) => void (db.flags[name] = value)); }
+
+  insertSubmission(x: ListingSubmission) { return this.tx((db) => void db.submissions.push(x)); }
+  getSubmission(id: string) { return this.q((db) => db.submissions.find((x) => x.id === id) ?? null); }
+  updateSubmission(x: ListingSubmission) {
+    return this.tx((db) => { db.submissions = db.submissions.map((y) => (y.id === x.id ? x : y)); });
+  }
+  listSubmissions() { return this.q((db) => [...db.submissions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))); }
+  listSubmissionsByOwner(ownerId: string) {
+    return this.q((db) => db.submissions.filter((x) => x.ownerId === ownerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  }
 }

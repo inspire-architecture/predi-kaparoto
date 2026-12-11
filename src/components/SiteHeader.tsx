@@ -23,14 +23,15 @@ export function SiteHeader({ mode, signedIn }: { mode: Mode; signedIn: boolean }
           <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5 fill-brand"><path d="M10 1 1 8v11h6v-6h6v6h6V8z" /></svg>
           <span className="text-[15px] font-semibold tracking-tight text-brand">Преди капарото</span>
         </Link>
-        <nav className="hidden items-center md:flex" aria-label="Основна навигация">
+        <nav className="hidden items-center whitespace-nowrap lg:flex" aria-label="Основна навигация">
           <Link href="/?go=1#search" className={nav}>Търсене</Link>
           <Link href="/saved" className={nav}>Запазени <SavedCount /></Link>
           <Link href="/how-we-work" className={nav}>Как работим</Link>
           <Link href="/#pricing" className={nav}>Цени</Link>
+          <Link href="/list-property" className={nav}>Листвай имот</Link>
           <Link href={signedIn ? "/account" : "/login"} className={nav}>{signedIn ? "Профил" : "Вход"}</Link>
         </nav>
-        <div className="flex items-center gap-1 md:hidden">
+        <div className="flex items-center gap-1 lg:hidden">
           <Link href="/saved" className={nav} aria-label="Запазени">★<SavedCount /></Link>
           <Link href={signedIn ? "/account" : "/login"} className={nav}>{signedIn ? "Профил" : "Вход"}</Link>
         </div>
