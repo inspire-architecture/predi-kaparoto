@@ -259,6 +259,35 @@ if (DATA && process.env.E2E_WEBHOOK_SECRET) {
   await lp.close();
 }
 
+// ---------- Packages ladder (requests only, nothing paid) ----------
+{
+  const pc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const pp = await pc.newPage();
+  await pp.goto(`${BASE}/packages`);
+  ok(await pp.locator("[data-testid^=step-]").count() === 9, "packages: 9 steps (0–8) on the ladder");
+  ok((await pp.getByTestId("step-pre_deposit").innerText()).includes("149–199 €"), "packages: lawyer fee shown as separate, lawyer-invoiced");
+  await pp.screenshot({ path: `${SHOTS}/packages.png`, fullPage: true });
+  const sb = pp.getByTestId("step-second_budget");
+  await sb.locator("summary").click();
+  await sb.locator("input[name=areaM2]").fill("68");
+  await sb.locator("textarea[name=note]").fill("Акт 15, шпакловка и замазка, Овча купел");
+  await sb.locator("input[name=email]").fill("budget@example.com");
+  await sb.getByRole("button", { name: /Изпрати заявка/ }).click();
+  ok(await sb.getByRole("status").innerText().then((t) => t.includes("Нищо не плащаш")), "packages: second-budget request accepted without payment");
+  const noContract = await pp.request.post(`${BASE}/api/service-requests`, { headers: { origin: BASE }, data: { type: "design", areaM2: 70, email: "d@example.com", note: "x" } });
+  ok(noContract.status() === 400, "packages: design project refused before a preliminary contract");
+  const noArea = await pp.request.post(`${BASE}/api/service-requests`, { headers: { origin: BASE }, data: { type: "handover", email: "d@example.com" } });
+  ok(noArea.status() === 400, "packages: handover needs the area");
+  const paidStep = await pp.request.post(`${BASE}/api/service-requests`, { headers: { origin: BASE }, data: { type: "report", email: "d@example.com" } });
+  ok(paidStep.status() === 400, "packages: online-paid steps cannot be requested");
+  await pp.goto(`${BASE}/admin`);
+  await pp.fill("input[name=token]", process.env.E2E_ADMIN_TOKEN ?? "local-admin");
+  await pp.getByRole("button", { name: "Вход" }).click();
+  const reqs = await pp.getByTestId("admin-requests").innerText();
+  ok(reqs.includes("Втори бюджет") && reqs.includes("68 м²"), "admin: package request listed with step and area");
+  await pc.close();
+}
+
 const m = await browser.newContext({ ...devices["iPhone 13"] });
 const mp = await m.newPage();
 await mp.goto(`${BASE}/?go=1&budget=200000`);
@@ -283,6 +312,9 @@ ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.inner
 await mp.goto(`${BASE}/`);
 await mp.screenshot({ path: `${SHOTS}/mobile-home.png`, fullPage: true });
 ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile home: no horizontal overflow");
+await mp.goto(`${BASE}/packages`);
+ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile packages: no horizontal overflow");
+await mp.screenshot({ path: `${SHOTS}/mobile-packages.png`, fullPage: true });
 await mp.goto(`${BASE}/saved`);
 await mp.screenshot({ path: `${SHOTS}/mobile-saved.png`, fullPage: true });
 

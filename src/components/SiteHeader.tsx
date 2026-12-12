@@ -27,7 +27,7 @@ export function SiteHeader({ mode, signedIn }: { mode: Mode; signedIn: boolean }
           <Link href="/?go=1#search" className={nav}>Търсене</Link>
           <Link href="/saved" className={nav}>Запазени <SavedCount /></Link>
           <Link href="/how-we-work" className={nav}>Как работим</Link>
-          <Link href="/#pricing" className={nav}>Цени</Link>
+          <Link href="/packages" className={nav}>Пакети</Link>
           <Link href="/list-property" className={nav}>Листвай имот</Link>
           <Link href={signedIn ? "/account" : "/login"} className={nav}>{signedIn ? "Профил" : "Вход"}</Link>
         </nav>

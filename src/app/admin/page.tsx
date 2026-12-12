@@ -3,6 +3,7 @@ import { getStore } from "@/lib/store";
 import { modeSummary } from "@/lib/config";
 import { ImportForm } from "@/components/ImportForm";
 import { fmtDate } from "@/components/ui";
+import { REQUEST_LABEL } from "@/lib/packages";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
@@ -111,9 +112,24 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </ul>
       </section>
 
-      <section className="card p-5 text-sm">
-        <h2 className="mb-2 font-medium">Заявки за адвокат / оглед</h2>
-        <p className="text-ink-soft">{services.length} заявки чакат оферта.</p>
+      <section className="card p-5 text-sm" data-testid="admin-requests">
+        <h2 className="mb-2 font-medium">Заявки по пакети ({services.length} чакат цена и срок)</h2>
+        {services.length === 0 ? <p className="text-ink-faint">Няма.</p> : (
+          <table className="w-full text-left text-xs">
+            <thead><tr className="text-ink-faint"><th className="py-1 pr-2">Дата</th><th className="pr-2">Стъпка</th><th className="pr-2">Имот / площ</th><th className="pr-2">Имейл</th><th>Бележка</th></tr></thead>
+            <tbody>
+              {[...services].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((r) => (
+                <tr key={r.id} className="border-t border-line align-top">
+                  <td className="py-1.5 pr-2 whitespace-nowrap">{fmtDate(r.createdAt)}</td>
+                  <td className="pr-2">{REQUEST_LABEL[r.type] ?? r.type}{r.hasPreliminaryContract ? " · има договор" : ""}</td>
+                  <td className="pr-2">{r.propertyId ?? "—"}{r.areaM2 ? ` · ${r.areaM2} м²` : ""}</td>
+                  <td className="pr-2">{r.contactEmail}</td>
+                  <td className="whitespace-pre-line">{r.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
     </div>
   );

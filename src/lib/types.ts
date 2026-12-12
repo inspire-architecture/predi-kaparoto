@@ -242,8 +242,11 @@ export interface ArchitectRequest {
 export interface ServiceRequest {
   id: string;
   ownerId: string;
-  propertyId: string;
-  type: "lawyer" | "onsite";
+  propertyId?: string;
+  /** A step of the buyer's ladder (lib/packages.ts); "lawyer" kept for older requests. */
+  type: "lawyer" | "onsite" | "pre_deposit" | "deal" | "second_budget" | "design" | "handover";
+  areaM2?: number;
+  hasPreliminaryContract?: boolean;
   note: string;
   contactEmail: string;
   status: "awaiting_quote";

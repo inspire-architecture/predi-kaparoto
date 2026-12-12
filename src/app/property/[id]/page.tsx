@@ -111,8 +111,8 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
             <p className="card p-4 text-sm text-amber">Няма активна оферта. Провери при продавача дали имотът все още се продава.</p>
           )}
           <details className="card p-5 text-sm">
-            <summary className="cursor-pointer font-medium">Проверка от адвокат или оглед на място</summary>
-            <p className="mt-2 text-ink-soft">Отделни заявки. Цена и срок получаваш след уточняване — нищо не плащаш сега.</p>
+            <summary className="cursor-pointer font-medium">Адвокат, оглед или сделка</summary>
+            <p className="mt-2 text-ink-soft">Стъпки 3–5 от <a className="text-brand underline" href="/packages">пакетите</a>. Цена и срок получаваш преди старт — нищо не плащаш сега.</p>
             <ServiceRequestForm propertyId={p.id} />
           </details>
         </aside>
