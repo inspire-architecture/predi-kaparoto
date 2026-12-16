@@ -4,6 +4,8 @@ import { getOwnedOrder } from "@/lib/access";
 import { currentOwnerId } from "@/lib/session";
 import { getStore } from "@/lib/store";
 import { config } from "@/lib/config";
+import { paymentGateway } from "@/lib/payments";
+import { salesBlockers } from "@/lib/configCheck";
 import { CATALOG, PACKAGE_IDS, eurLabel } from "@/lib/catalog";
 import { activity } from "@/lib/ops";
 import { ReportView } from "@/components/ReportView";
@@ -23,7 +25,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     await store.updateOrder({ ...order, openedAt: new Date().toISOString() });
     await activity("report_opened", { ownerId: order.ownerId, orderId: order.id, pkg: order.package, test: order.test });
   }
-  const mode = config.stripe ? "Stripe в тестов режим — не се таксува реална карта" : "тестов режим: плащането е симулирано";
+  const gw = paymentGateway();
+  const salesOpen = !!gw && (gw.name === "simulated" || salesBlockers().length === 0);
+  const mode = gw?.name === "stripe_test" ? "Stripe в тестов режим — не се таксува реална карта" : "тестов режим: плащането е симулирано";
   const options: PackageOption[] = PACKAGE_IDS.map((pid) => {
     const d = CATALOG[pid];
     const premiumOff = pid === "premium" && !config.premium.available;
@@ -80,7 +84,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <ul className="mt-1 list-disc pl-5 text-ink-soft">{order.readiness.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
             </div>
           )}
-          <PackagePicker orderId={order.id} options={options} mode={mode} />
+          {salesOpen ? <PackagePicker orderId={order.id} options={options} mode={mode} /> : (
+            <p className="bg-amber-soft p-4 text-sm text-amber" data-testid="sales-closed">Плащанията още не са отворени. Черновата ти е запазена в „Моите анализи“ — ще можеш да избереш пакет, щом започнем.</p>
+          )}
         </Section>
       )}
 
@@ -129,7 +135,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </Section>
         </>
       )}
-      {!config.stripe && <p className="text-center text-xs text-ink-faint">Тестова инсталация: плащанията са симулирани.</p>}
+      {gw?.name === "simulated" && <p className="text-center text-xs text-ink-faint">Тестова инсталация: плащанията са симулирани.</p>}
     </div>
   );
 }

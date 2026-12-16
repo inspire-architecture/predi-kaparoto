@@ -18,8 +18,9 @@ export const config = {
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
     if (!key) return null;
     if (!key.startsWith("sk_test_") && !key.startsWith("rk_test_")) {
-      // Hard stop: the pilot must not take real money from this codebase yet.
-      throw new Error("STRIPE_SECRET_KEY е live ключ. Разрешени са само тестови ключове (sk_test_…).");
+      // Hard stop for money, not for pages: a live key is never used. Payments stay off
+      // (the config check shows it), and the rest of the site keeps working.
+      return null;
     }
     return { key, webhookSecret: webhookSecret || null };
   },
