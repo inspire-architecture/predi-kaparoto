@@ -27,13 +27,41 @@ export const config = {
   get stripeWebhookSecret() {
     return process.env.STRIPE_WEBHOOK_SECRET || null;
   },
+  /** One AI provider behind the server adapter. AI_API_KEY/AI_MODEL are the generic names; the old ones still work. */
   get anthropic() {
-    return process.env.ANTHROPIC_API_KEY ? { model: process.env.ANTHROPIC_MODEL || "claude-opus-5-5" } : null;
+    const key = process.env.AI_API_KEY || process.env.ANTHROPIC_API_KEY;
+    return key ? { key, model: process.env.AI_MODEL || process.env.ANTHROPIC_MODEL || "claude-opus-5-5" } : null;
   },
-  /** Simulated payment is allowed only when Stripe is not configured and not in a public deployment. */
+  get isProduction() {
+    return process.env.NODE_ENV === "production";
+  },
+  /**
+   * Mock mode (simulated payment, on-screen login link, mock CRM) is for local
+   * work. In a production build it is off unless ALLOW_SIMULATED_PAYMENTS=1 is
+   * set on purpose for a labelled demo; it is never available next to Stripe.
+   */
   get simulationAllowed() {
+    if (process.env.STRIPE_SECRET_KEY) return false;
     if (process.env.ALLOW_SIMULATED_PAYMENTS === "0") return false;
-    return !process.env.STRIPE_SECRET_KEY;
+    return process.env.NODE_ENV !== "production" || process.env.ALLOW_SIMULATED_PAYMENTS === "1";
+  },
+  get workerSecret() {
+    return process.env.WORKER_SECRET || process.env.CRON_SECRET || null;
+  },
+  get ghl() {
+    const token = process.env.GHL_TOKEN, locationId = process.env.GHL_LOCATION_ID;
+    if (!token || !locationId) return null;
+    let fieldMap: Record<string, string> = {};
+    try { fieldMap = JSON.parse(process.env.GHL_FIELD_MAP || "{}"); } catch { fieldMap = {}; }
+    return { token, locationId, fieldMap, base: process.env.GHL_API_BASE || "https://services.leadconnectorhq.com", version: process.env.GHL_API_VERSION || "2021-07-28", webhookSecret: process.env.GHL_WEBHOOK_SECRET || null };
+  },
+  /** Premium is sold only while an architect is available. */
+  get premium() {
+    return { available: process.env.PREMIUM_AVAILABLE === "1", slaDays: Number(process.env.PREMIUM_SLA_DAYS) || 5 };
+  },
+  get google() {
+    const id = process.env.GOOGLE_CLIENT_ID, secret = process.env.GOOGLE_CLIENT_SECRET;
+    return id && secret ? { id, secret } : null;
   },
   get appUrl() {
     return process.env.APP_URL || "http://localhost:3000";

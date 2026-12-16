@@ -3,7 +3,10 @@ import crypto from "node:crypto";
 import { getStore } from "./store";
 import { currentOwnerId, setOwnerCookie } from "./session";
 import { sendLoginEmail, type SendResult } from "./email";
-import type { Account } from "./types";
+import type { Account, SignupChoices } from "./types";
+import { activity } from "./ops";
+import { crmEvent } from "./crm/outbox";
+import { recordConsent, TERMS_VERSION } from "./consent";
 
 const TTL_MIN = 15;
 const MAX_PER_15_MIN = 5;
@@ -23,7 +26,15 @@ export class LoginError extends Error {
   constructor(message: string, readonly status: 400 | 429 = 400) { super(message); }
 }
 
-export async function requestLogin(emailInput: string, nextInput: unknown): Promise<SendResult> {
+export function parseSignup(b: Record<string, unknown>): SignupChoices {
+  const digits = String(b.phone ?? "").replace(/[^\d+]/g, "");
+  const phone = /^\+?\d{8,15}$/.test(digits) ? digits : undefined;
+  return { terms: b.terms === true, emailOptIn: b.emailOptIn === true, smsOptIn: b.smsOptIn === true, phone };
+}
+
+export async function requestLogin(emailInput: string, nextInput: unknown, signup?: SignupChoices): Promise<SendResult> {
+  if (signup && !signup.terms) throw new LoginError("Приеми условията, за да продължиш.");
+  if (signup?.smsOptIn && !signup.phone) throw new LoginError("За оферти по SMS е нужен телефон.");
   const email = normalizeEmail(emailInput);
   if (!email) throw new LoginError("Въведи валиден имейл.");
   const store = await getStore();
@@ -35,7 +46,7 @@ export async function requestLogin(emailInput: string, nextInput: unknown): Prom
   const now = new Date();
   const next = safeNext(nextInput);
   await store.insertLoginToken({
-    tokenHash: hash(token), email, next, createdAt: now.toISOString(),
+    tokenHash: hash(token), email, next, signup, createdAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + TTL_MIN * 60_000).toISOString(),
   });
   return sendLoginEmail(email, `/auth/verify?token=${token}`);
@@ -51,11 +62,27 @@ export async function completeLogin(token: string): Promise<string | null> {
   const now = new Date().toISOString();
   const t = await store.consumeLoginToken(hash(token), now);
   if (!t) return null;
-  let account = await store.getAccountByEmail(t.email);
+  const next = await signIn(t.email, "email", t.signup);
+  return next ? t.next : null;
+}
+
+/**
+ * Finds or creates the account, moves the anonymous browser's drafts into it
+ * and, for a new account, records the choices and the user_registered event.
+ * Shared by the email link and Google sign-in.
+ */
+export async function signIn(email: string, provider: "email" | "google", signup?: SignupChoices): Promise<Account | null> {
+  const store = await getStore();
+  const now = new Date().toISOString();
+  let account = await store.getAccountByEmail(email);
+  const isNew = !account;
+  if (account?.deletedAt) return null;
   if (!account) {
-    account = { id: crypto.randomUUID(), email: t.email, createdAt: now, lastLoginAt: now };
+    account = { id: crypto.randomUUID(), email, createdAt: now, lastLoginAt: now, role: "client", authProvider: provider,
+      ...(signup?.terms ? { termsVersion: TERMS_VERSION, termsAcceptedAt: now } : {}), ...(signup?.phone ? { phone: signup.phone } : {}) };
   } else {
-    account = { ...account, lastLoginAt: now };
+    account = { ...account, lastLoginAt: now, ...(signup?.phone && !account.phone ? { phone: signup.phone } : {}),
+      ...(signup?.terms && !account.termsAcceptedAt ? { termsVersion: TERMS_VERSION, termsAcceptedAt: now } : {}) };
   }
   await store.upsertAccount(account);
   const anon = await currentOwnerId();
@@ -63,7 +90,18 @@ export async function completeLogin(token: string): Promise<string | null> {
     await store.reassignOwner(anon, account.id);
   }
   await setOwnerCookie(account.id, 30);
-  return t.next;
+  if (isNew) {
+    // Unticked boxes are recorded as "no", so the state is known and offers stay blocked.
+    await recordConsent(account.id, "email", signup?.emailOptIn === true, "registration");
+    await recordConsent(account.id, "sms", signup?.smsOptIn === true, "registration");
+    await activity("user_registered", { ownerId: account.id, source: provider });
+    await crmEvent("user_registered", { ownerId: account.id });
+    for (const o of await store.listOrdersByOwner(account.id)) await crmEvent("imot_draft", { ownerId: account.id, orderId: o.id });
+  } else if (signup) {
+    if (signup.emailOptIn) await recordConsent(account.id, "email", true, "registration");
+    if (signup.smsOptIn) await recordConsent(account.id, "sms", true, "registration");
+  }
+  return account;
 }
 
 export async function currentAccount(): Promise<Account | null> {

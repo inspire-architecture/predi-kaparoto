@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
@@ -6,6 +7,8 @@ import type {
   Account,
   LoginToken,
   ListingSubmission,
+  Row,
+  RowTable,
   AnalyticsEvent,
   AnalyticsName,
   ArchitectRequest,
@@ -41,6 +44,7 @@ interface Db {
   accounts: Account[];
   loginTokens: LoginToken[];
   submissions: ListingSubmission[];
+  rows: Partial<Record<RowTable, Row[]>>;
 }
 
 const empty = (): Db => ({
@@ -62,6 +66,7 @@ const empty = (): Db => ({
   accounts: [],
   loginTokens: [],
   submissions: [],
+  rows: {},
 });
 
 // One lock per process, shared across Next's separate module graphs.
@@ -287,4 +292,86 @@ export class LocalStore implements Store {
   listSubmissionsByOwner(ownerId: string) {
     return this.q((db) => db.submissions.filter((x) => x.ownerId === ownerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   }
+
+  private t(db: Db, table: RowTable): Row[] { return (db.rows[table] ??= []); }
+  insertRow(table: RowTable, row: Row) {
+    return this.tx((db) => {
+      const rows = this.t(db, table);
+      if (row.uniq && rows.some((r) => r.uniq === row.uniq)) return false;
+      rows.push(structuredClone(row));
+      return true;
+    });
+  }
+  getRow(table: RowTable, id: string) { return this.q((db) => structuredClone(this.t(db, table).find((r) => r.id === id) ?? null)); }
+  getRowByUniq(table: RowTable, uniq: string) { return this.q((db) => structuredClone(this.t(db, table).find((r) => r.uniq === uniq) ?? null)); }
+  updateRow(table: RowTable, row: Row) {
+    return this.tx((db) => { const rows = this.t(db, table); const i = rows.findIndex((r) => r.id === row.id); if (i >= 0) rows[i] = structuredClone({ ...row, updatedAt: new Date().toISOString() }); });
+  }
+  listRows(table: RowTable, f: { ownerId?: string; orderId?: string; status?: string; since?: string; limit?: number } = {}) {
+    return this.q((db) => structuredClone(this.t(db, table)
+      .filter((r) => (!f.ownerId || r.ownerId === f.ownerId) && (!f.orderId || r.orderId === f.orderId) && (!f.status || r.status === f.status) && (!f.since || r.createdAt >= f.since))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, f.limit ?? 5000)));
+  }
+  casRow(table: RowTable, id: string, from: string[], to: string, patch: Record<string, unknown> = {}) {
+    return this.tx((db) => {
+      const r = this.t(db, table).find((x) => x.id === id);
+      if (!r || !from.includes(r.status ?? "")) return null;
+      r.status = to; r.updatedAt = new Date().toISOString(); r.data = { ...r.data, ...patch };
+      return structuredClone(r);
+    });
+  }
+  claimJobs(nowIso: string, limit: number, lockSeconds: number) {
+    return this.tx((db) => {
+      const due = this.t(db, "jobs").filter((j) => {
+        const d = j.data as { runAfter?: string; lockedUntil?: string };
+        return (j.status === "queued" && (d.runAfter ?? "") <= nowIso) || (j.status === "running" && (d.lockedUntil ?? "") < nowIso);
+      }).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(0, limit);
+      for (const j of due) {
+        const d = j.data as { attempts?: number };
+        j.status = "running";
+        j.updatedAt = nowIso;
+        j.data = { ...j.data, attempts: (d.attempts ?? 0) + 1, lockedUntil: new Date(Date.parse(nowIso) + lockSeconds * 1000).toISOString() };
+      }
+      return structuredClone(due);
+    });
+  }
+  confirmPayment(a: { paymentId: string; eventId: string; eventType: string; paymentIntent?: string; job: { uniq: string; kind: string; data: Record<string, unknown> } }) {
+    return this.tx((db) => {
+      const events = this.t(db, "webhook_events");
+      if (events.some((e) => e.uniq === a.eventId)) return "duplicate_event" as const;
+      const now = new Date().toISOString();
+      const p = db.payments.find((x) => x.id === a.paymentId);
+      events.push({ id: crypto.randomUUID(), uniq: a.eventId, orderId: p?.orderId ?? null, status: "processed", createdAt: now, data: { type: a.eventType, paymentId: a.paymentId } });
+      if (!p) return "not_found" as const;
+      if (p.status === "paid") return "already_paid" as const;
+      if (p.status !== "pending") return "not_payable" as const;
+      p.status = "paid"; p.paidAt = now; if (a.paymentIntent) p.paymentIntent = a.paymentIntent;
+      const o = db.orders.find((x) => x.id === p.orderId);
+      if (o) { o.paymentState = "paid"; if (o.status === "awaiting_payment" || o.status === "draft") o.status = "paid"; o.updatedAt = now; }
+      const jobs = this.t(db, "jobs");
+      if (!jobs.some((j) => j.uniq === a.job.uniq)) {
+        jobs.push({ id: crypto.randomUUID(), uniq: a.job.uniq, orderId: p.orderId, ownerId: p.ownerId, status: "queued", createdAt: now, data: { kind: a.job.kind, attempts: 0, runAfter: now, ...a.job.data } });
+      }
+      return "first" as const;
+    });
+  }
+  listAllOrders() { return this.q((db) => structuredClone(db.orders)); }
+  listAllPayments() { return this.q((db) => structuredClone(db.payments)); }
+  listAccounts() { return this.q((db) => structuredClone(db.accounts)); }
+  hitRateLimit(key: string, windowSeconds: number, max: number) {
+    return this.tx((db) => {
+      const now = Date.now();
+      const bucket = Math.floor(now / (windowSeconds * 1000));
+      const uniq = `${key}:${bucket}`;
+      const rows = this.t(db, "rate_limits");
+      db.rows.rate_limits = rows.filter((r) => Date.parse(r.createdAt) > now - 2 * 3600 * 1000 || r.uniq === uniq);
+      const list = this.t(db, "rate_limits");
+      let r = list.find((x) => x.uniq === uniq);
+      if (!r) { r = { id: crypto.randomUUID(), uniq, createdAt: new Date(now).toISOString(), data: { n: 0 } }; list.push(r); }
+      const n = ((r.data as { n: number }).n ?? 0) + 1;
+      r.data = { n };
+      return n > max;
+    });
+  }
+  updateReport(r: Report) { return this.tx((db) => { db.reports = db.reports.map((x) => (x.id === r.id ? r : x)); }); }
 }

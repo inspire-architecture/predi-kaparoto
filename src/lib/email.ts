@@ -31,3 +31,20 @@ export async function sendLoginEmail(to: string, path: string): Promise<SendResu
   if (!res.ok) throw new Error(`email_send_failed_${res.status}`);
   return { sent: true };
 }
+
+/** Service notice only. It links to the protected profile and contains nothing about the property. */
+export async function sendReportReadyEmail(to: string, orderId: string): Promise<boolean> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return false; // no provider: the status is visible in the profile
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "content-type": "application/json", "Idempotency-Key": `report-ready-${orderId}` },
+    body: JSON.stringify({
+      from: process.env.EMAIL_FROM || "Преди капарото <onboarding@resend.dev>", to: [to],
+      subject: "Анализът ти е готов",
+      text: `Здравей,\n\nАнализът ти е готов. Отвори го от профила си (нужен е вход):\n${config.appUrl}/orders/${orderId}\n\nТова е служебно съобщение, не оферта.`,
+    }),
+  });
+  if (res.status === 429 || res.status >= 500) throw new Error(`email_send_failed_${res.status}`);
+  return res.ok;
+}

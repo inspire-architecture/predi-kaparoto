@@ -2,6 +2,8 @@ import type {
   Account,
   LoginToken,
   ListingSubmission,
+  Row,
+  RowTable,
   AnalyticsEvent,
   AnalyticsName,
   ArchitectRequest,
@@ -73,6 +75,7 @@ export interface Store {
   getReportByOrder(orderId: string): Promise<Report | null>;
   /** Unique per order. Returns false if a report already exists. */
   insertReportIfAbsent(r: Report): Promise<boolean>;
+  updateReport(r: Report): Promise<void>;
 
   // follow-ups
   getArchitectRequest(orderId: string): Promise<ArchitectRequest | null>;
@@ -105,4 +108,26 @@ export interface Store {
   updateSubmission(x: ListingSubmission): Promise<void>;
   listSubmissions(): Promise<ListingSubmission[]>;
   listSubmissionsByOwner(ownerId: string): Promise<ListingSubmission[]>;
+
+  // operational tables (jobs, outbox, consent, audit …) — see ROW_TABLES
+  /** false when a row with the same uniq key already exists. */
+  insertRow(table: RowTable, row: Row): Promise<boolean>;
+  getRow(table: RowTable, id: string): Promise<Row | null>;
+  getRowByUniq(table: RowTable, uniq: string): Promise<Row | null>;
+  updateRow(table: RowTable, row: Row): Promise<void>;
+  listRows(table: RowTable, f?: { ownerId?: string; orderId?: string; status?: string; since?: string; limit?: number }): Promise<Row[]>;
+  /** Atomic compare-and-set on status; returns the updated row or null. */
+  casRow(table: RowTable, id: string, from: string[], to: string, patch?: Record<string, unknown>): Promise<Row | null>;
+  /** Lock due jobs (queued and due, or running with an expired lock) for this worker. */
+  claimJobs(nowIso: string, limit: number, lockSeconds: number): Promise<Row[]>;
+  /**
+   * One transaction: record the provider event, mark the payment and the order
+   * paid, and queue exactly one analysis job for the order.
+   */
+  confirmPayment(a: { paymentId: string; eventId: string; eventType: string; paymentIntent?: string; job: { uniq: string; kind: string; data: Record<string, unknown> } }): Promise<"first" | "duplicate_event" | "already_paid" | "not_found" | "not_payable">;
+  listAllOrders(): Promise<Order[]>;
+  listAllPayments(): Promise<Payment[]>;
+  listAccounts(): Promise<Account[]>;
+  /** Count-and-increment in a fixed window; true when the limit is exceeded. */
+  hitRateLimit(key: string, windowSeconds: number, max: number): Promise<boolean>;
 }
