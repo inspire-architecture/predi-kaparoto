@@ -4,8 +4,9 @@ import { modeSummary } from "@/lib/config";
 import { ImportForm } from "@/components/ImportForm";
 import { fmtDate } from "@/components/ui";
 import { REQUEST_LABEL } from "@/lib/packages";
+import { Ops } from "./Ops";
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   if (!(await isAdmin())) {
     return (
@@ -30,8 +31,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <h1 className="h-serif text-3xl">Администрация</h1>
       <p className="text-sm text-ink-soft">Режим: хранилище <b>{mode.store}</b> · плащания <b>{mode.payments}</b> · анализ <b>{mode.analysis}</b></p>
 
+      <Ops sp={sp} />
+
       <section className="card p-5">
-        <h2 className="mb-3 font-medium">Основни стъпки (без лични данни)</h2>
+        <h2 className="mb-3 font-medium">Основни стъпки — анонимна аналитика (без лични данни)</h2>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5" data-testid="analytics">
           {([["search", "Търсения"], ["property_saved", "Запазени имоти"], ["check_started", "Започнати проверки"], ["report_paid", "Платени доклади"], ["architect_requested", "Заявки за архитект"]] as const).map(([k, l]) => (
             <div key={k} className="rounded-none bg-paper p-3"><dt className="text-ink-faint">{l}</dt><dd className="text-2xl">{counts[k]}</dd></div>

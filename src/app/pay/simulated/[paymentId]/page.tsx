@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { config, formatEur } from "@/lib/config";
+import { CATALOG } from "@/lib/catalog";
 import { getStore } from "@/lib/store";
 import { currentOwnerId } from "@/lib/session";
 import { SimulatedPayButton } from "@/components/OrderActions";
@@ -17,7 +18,7 @@ export default async function SimulatedPay({ params }: { params: Promise<{ payme
         <p className="mt-1 text-sm">Това е демо. Няма реална транзакция, няма карта и няма Stripe. Използва се същата сървърна логика като при потвърдено плащане.</p>
       </div>
       <div className="card space-y-3 p-5">
-        <p className="text-sm text-ink-soft">{p.kind === "report" ? "Доклад за един имот" : "Преглед от архитект (добавка)"}</p>
+        <p className="text-sm text-ink-soft">{p.package ? `Анализ на един имот — ${CATALOG[p.package].name}` : "Анализ на един имот"}</p>
         <p className="text-3xl">{formatEur(p.amountCents)}</p>
         {p.status === "paid" ? <p className="text-sm text-brand-ink">Вече е отбелязано като платено.</p> : <SimulatedPayButton paymentId={p.id} orderId={p.orderId} />}
       </div>

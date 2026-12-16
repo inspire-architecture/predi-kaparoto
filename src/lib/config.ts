@@ -10,7 +10,7 @@ export const config = {
   },
   get supabase() {
     const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
     return url && key ? { url, key } : null;
   },
   get stripe() {

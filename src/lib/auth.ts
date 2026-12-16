@@ -88,6 +88,10 @@ export async function signIn(email: string, provider: "email" | "google", signup
   const anon = await currentOwnerId();
   if (anon && anon !== account.id && !(await store.getAccount(anon))) {
     await store.reassignOwner(anon, account.id);
+    // The funnel steps and jobs recorded before sign-in follow the drafts into the account.
+    for (const t of ["activity_events", "jobs", "service_tasks", "cost_entries"] as const) {
+      for (const r of await store.listRows(t, { ownerId: anon })) await store.updateRow(t, { ...r, ownerId: account.id });
+    }
   }
   await setOwnerCookie(account.id, 30);
   if (isNew) {

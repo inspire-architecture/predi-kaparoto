@@ -4,6 +4,7 @@ import type { Order, Report } from "../types";
 import { buildSourceCatalog } from "./sources";
 import { demoAnalyze } from "./demo";
 import { applyGuards } from "./guards";
+import { buildExtras } from "./extras";
 
 export const SAMPLE_PROPERTY_ID = "p01";
 
@@ -23,6 +24,7 @@ export async function buildSampleReport(): Promise<{ report: Report; title: stri
     id: "sample", ownerId: "sample", propertyId: property.id, status: "report_ready",
     needs: { mustHave: ["2 отделни спални"], niceToHave: ["Място за бюро"], notes: "", architectQuestion: "" },
     cadastralId: property.cadastralId, declaredAreaNet: null, fileIds: [],
+    context: { purpose: "home", totalBudgetEur: null, renovation: null },
     readiness: { ready: true, missing: [], limitations: ["Примерен анализ на демо имот — не е реален имот."], checkedAt: now },
     analysisAttempts: 1, createdAt: now, updatedAt: now,
   };
@@ -35,6 +37,7 @@ export async function buildSampleReport(): Promise<{ report: Report; title: stri
     areaNet: property.areaNet,
     report: {
       id: "sample", orderId: "sample", ownerId: "sample", propertyId: property.id, generator: "demo_rules",
+      package: "pro", version: 1, extras: buildExtras("pro", order, property, listings, guarded.sections),
       ...guarded, scopeNotes: [...guarded.scopeNotes, ...order.readiness.limitations], createdAt: now,
     },
   };

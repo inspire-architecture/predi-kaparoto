@@ -1,16 +1,25 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getStore } from "@/lib/store";
 import { CONDITIONS, DISTRICTS, parseCriteria, search, type MatchResult } from "@/lib/search";
 import { track } from "@/lib/analytics";
 import { DemoBadge, PropertyVisual, fmtDate, fmtEur } from "@/components/ui";
 import { SaveButtons } from "@/components/SaveButtons";
-import { HeroTabs } from "@/components/HeroTabs";
+import { LinkStart } from "@/components/HeroTabs";
+import { CATALOG, PACKAGE_IDS, eurLabel } from "@/lib/catalog";
 import { parseNaturalQuery } from "@/lib/nlSearch";
 
 type SP = Record<string, string | string[] | undefined>;
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
+  // Plain-words search: turn the sentence into filters once, then show what was understood.
+  if (typeof sp.q === "string" && sp.q.trim() && sp.parsed !== "1") {
+    const parsed = parseNaturalQuery(sp.q);
+    const u = new URLSearchParams({ go: "1", parsed: "1", q: sp.q.trim().slice(0, 500) });
+    for (const [k, val] of Object.entries(parsed.params)) (Array.isArray(val) ? val : [val]).forEach((x) => u.append(k, x));
+    redirect(`/?${u.toString()}#search`);
+  }
   const criteria = parseCriteria(sp);
   const store = await getStore();
   const [props, listings, sources] = await Promise.all([store.listPublicProperties(), store.listListings(), store.listSources()]);
@@ -37,6 +46,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </div>
         <p className="max-w-sm text-sm text-ink-soft">Само апартаменти за продажба в София. Ние сме на твоя страна, дори да решиш да не купиш.</p>
       </div>
+      <form method="get" className="mb-6 flex flex-wrap gap-3" data-testid="words-search">
+        <input type="hidden" name="go" value="1" />
+        <input name="q" className="field min-w-0 flex-1" maxLength={500} defaultValue={v("q")} placeholder="Опиши с думи: тристаен в Лозенец до 250 000 евро, близо до метро" aria-label="Търсене с думи" />
+        <button className="btn-secondary">Търси с думи</button>
+      </form>
       {v("q") && <QueryExplain text={v("q")} />}
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <form method="get" className="card h-fit space-y-5 p-5 lg:sticky lg:top-24" aria-label="Филтри">
@@ -149,14 +163,15 @@ function Hero({ total }: { total: number }) {
     <section>
       <div className="grid gap-8 lg:grid-cols-[1fr_1.05fr] lg:items-end">
         <div>
-          <h1 className="text-[2.4rem] font-semibold leading-[1.04] tracking-[-0.035em] text-brand sm:text-6xl lg:text-[4.2rem]">
-            Преди да купиш имот, разбери всичко за него.
+          <h1 className="text-[2.6rem] font-semibold leading-[1.04] tracking-[-0.035em] text-brand sm:text-6xl lg:text-[4.6rem]">
+            Струва ли си този имот?
           </h1>
           <p className="mt-6 max-w-md text-sm text-ink-soft sm:text-base">
-            Независим анализ на цената, архитектурата, рисковете и реалната инвестиция. На <span className="text-brand">твоя страна</span>, дори да решиш да не купиш.
+            Постави линк към обявата и виж какво можеш да провериш преди оглед или капаро.
           </p>
+          <a href="/sample-report" className="mt-5 inline-block text-sm text-brand underline underline-offset-4">Примерен доклад за измислен имот →</a>
         </div>
-        <HeroTabs />
+        <LinkStart />
       </div>
       <div className="mt-8 border border-line">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -164,8 +179,8 @@ function Hero({ total }: { total: number }) {
       </div>
       <dl className="grid grid-cols-2 gap-y-8 py-14 text-center sm:grid-cols-4">
         {[
-          ["0 €", "Търсене и калкулатори"],
-          ["19 €", "Доклад за един имот"],
+          ["0 €", "Чернова и калкулатори"],
+          ["19 €", "Basic — един имот"],
           ["3", "Имота в сравнението"],
           [String(total), "Демо имота в пилота"],
         ].map(([n, l]) => (
@@ -272,26 +287,21 @@ function Pricing() {
   return (
     <section id="pricing" className="scroll-mt-24 border-t border-line py-14">
       <h2 className="display text-3xl sm:text-4xl">Цени:</h2>
-      <p className="mt-3 max-w-md text-sm text-ink-soft">Плащаш за конкретна проверка. Без абонамент.</p>
+      <p className="mt-3 max-w-md text-sm text-ink-soft">Три еднократни пакета за един имот. Без абонамент.</p>
       <div className="mt-10 grid gap-3 lg:grid-cols-3">
-        <div className="card-blue p-7">
-          <p className="text-sm font-semibold text-brand">Търсене и сравнение</p>
-          <p className="numeral mt-6 text-6xl">0 €</p>
-          <p className="mt-6 text-sm text-ink-soft">Без регистрация. Запазване и сравнение до 3 имота.</p>
-        </div>
-        <div className="bg-brand p-7 text-white">
-          <p className="text-sm font-semibold">Доклад за един имот</p>
-          <p className="mt-6 text-6xl font-light leading-none tracking-[-0.04em]">19 €</p>
-          <p className="mt-6 text-sm text-white/85">Първо проверяваме дали материалите стигат. По желание +60 € за архитект при конкретен въпрос (общо 79 €).</p>
-          <a href="#search" className="btn mt-6 bg-white text-brand hover:bg-brand-soft">{ARROW} Избери имот</a>
-        </div>
-        <div className="card-blue p-7">
-          <p className="text-sm font-semibold text-brand">Адвокат, оглед, бюджет, проект</p>
-          <p className="mt-6 text-3xl font-light leading-none text-brand">от 99 €</p>
-          <p className="mt-6 text-sm text-ink-soft">Стъпки от капарото до ключа. Заявка без плащане — първо цена и срок. Адвокатът таксува отделно.</p>
-          <a href="/packages" className="btn-secondary mt-6">{ARROW} Всички пакети</a>
-        </div>
+        {PACKAGE_IDS.map((id) => {
+          const d = CATALOG[id];
+          const mid = id === "pro";
+          return (
+            <div key={id} className={mid ? "bg-brand p-7 text-white" : "card-blue p-7"}>
+              <p className={`text-sm font-semibold ${mid ? "" : "text-brand"}`}>{d.name}</p>
+              <p className={mid ? "mt-6 text-6xl font-light leading-none tracking-[-0.04em]" : "numeral mt-6 text-6xl"}>{eurLabel(d.priceCents)}</p>
+              <p className={`mt-6 text-sm ${mid ? "text-white/85" : "text-ink-soft"}`}>{d.summary}</p>
+            </div>
+          );
+        })}
       </div>
+      <p className="mt-4 text-sm text-ink-soft">Еднократно, за един имот. Анализът започва след плащане. <a href="/packages" className="text-brand underline">Адвокат, оглед и следващи стъпки</a></p>
     </section>
   );
 }

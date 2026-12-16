@@ -33,6 +33,7 @@ async function loginViaPay(pg, email) {
   await pg.getByRole("button", { name: /Плати 19 €/ }).click();
   await pg.waitForURL(/\/login\?next=%2Forders%2F|\/login\?next=\/orders\//);
   await pg.fill("#login-email", email);
+  await pg.getByTestId("terms").check();
   await pg.getByRole("button", { name: /Изпрати линк за вход/ }).click();
   await pg.getByTestId("demo-login-link").click();
   await pg.getByRole("button", { name: /Влез/ }).click();
@@ -87,7 +88,7 @@ ok(true, "manual external link asks for key data instead of empty page");
 // insufficient data → no payment
 await page.goto(`${BASE}/check/p07`);
 await page.getByRole("button", { name: "2 отделни спални" }).first().click();
-await page.getByRole("button", { name: /Провери дали материалът е достатъчен/ }).click();
+await page.getByRole("button", { name: /Запази и провери дали данните стигат/ }).click();
 await page.getByTestId("missing").waitFor();
 const missing = await page.getByTestId("missing").innerText();
 ok(/план или схема/.test(missing) && /използваемата площ/.test(missing), "insufficient data: asks for plan and net area, no pay button");
@@ -103,18 +104,18 @@ ok(true, "after adding plan + area the order becomes payable");
 await page.goto(`${BASE}/check/p01`);
 await page.getByRole("button", { name: "2 отделни спални" }).first().click();
 await page.setInputFiles("#plan", path.join(fx, "fake.pdf"));
-await page.getByRole("button", { name: /Провери дали материалът е достатъчен/ }).click();
+await page.getByRole("button", { name: /Запази и провери дали данните стигат/ }).click();
 ok(await page.getByRole("alert").filter({ hasText: /не е JPG, PNG, WebP или PDF/ }).waitFor({ timeout: 5000 }).then(() => true, () => false), "disguised file is rejected by content check");
 await page.setInputFiles("#plan", []);
 await page.fill("#notes", "ЕГН 7501010010");
-await page.getByRole("button", { name: /Провери дали материалът е достатъчен/ }).click();
+await page.getByRole("button", { name: /Запази и провери дали данните стигат/ }).click();
 ok(await page.getByRole("alert").filter({ hasText: /ЕГН/ }).waitFor({ timeout: 5000 }).then(() => true, () => false), "ЕГН in free text is refused");
 
 // happy path: p01
 await page.fill("#notes", "Работим от вкъщи и двамата.");
 await page.setInputFiles("#plan", path.join(fx, "plan.png"));
 await page.fill("textarea[name=architectQuestion]", "Може ли кухнята да се отдели от дневната с преградна стена?");
-await page.getByRole("button", { name: /Провери дали материалът е достатъчен/ }).click();
+await page.getByRole("button", { name: /Запази и провери дали данните стигат/ }).click();
 await page.getByRole("button", { name: /Плати 19 €/ }).waitFor();
 const orderUrl = page.url();
 await page.waitForLoadState("networkidle"); await page.screenshot({ path: `${SHOTS}/desktop-ready.png`, fullPage: true, timeout: 60000 });
@@ -135,18 +136,20 @@ const ownershipSection = page.locator("section", { hasText: "Собствено�
 ok(await ownershipSection.getByText("потвърдено от посочения източник").count() === 0, "ownership section has no confirmed findings");
 await page.screenshot({ path: `${SHOTS}/desktop-report.png`, fullPage: true });
 
-// architect add-on
-ok(await page.getByText("общо 79 € за този имот").count() === 1, "architect add-on shown with total 79 € because a concrete question exists");
-await page.getByRole("button", { name: /Заяви преглед от архитект/ }).click();
-await page.getByRole("button", { name: "Потвърди симулираното плащане" }).click();
-await page.getByTestId("architect-queued").waitFor({ timeout: 10000 });
-ok(true, "architect review queued after simulated payment");
+// deterministic parts and PDF of a Basic report; no second analysis on reopen
+ok(await page.getByTestId("report-questions").count() === 1 && await page.getByTestId("report-renovation").count() === 0, "Basic report: viewing questions, no Pro sections");
+const pdf = await page.request.get(`${BASE}/api/orders/${orderUrl.split("/orders/")[1].split("?")[0]}/pdf`);
+const pdfBody = await pdf.body();
+ok(pdf.status() === 200 && pdf.headers()["content-type"] === "application/pdf" && pdfBody.subarray(0, 4).toString() === "%PDF" && pdfBody.length > 5000, `PDF downloads (${pdfBody.length} bytes)`);
+await page.reload();
+ok(await page.getByTestId("report").count() === 1, "report reopens from the stored copy");
 
-// account page lists the order and both payments
+// account page: "Моите анализи" with server statuses and one payment
 await page.goto(`${BASE}/account`);
 ok((await page.getByTestId("account-email").innerText()) === "kupuvach@example.com", "account shows the login email");
-ok(await page.getByTestId("account-payments").locator("tbody tr").count() === 2, "account lists report + architect payments");
-ok(await page.getByText("симулирано (демо)").count() >= 1, "simulated payments are labelled as simulated");
+ok(await page.getByTestId("group-ready").count() === 1, "account: the order is listed under ready");
+ok(await page.getByTestId("account-payments").locator("tbody tr").count() === 1, "account lists exactly one payment (no double charge)");
+ok(await page.getByText("симулирано (тест)").count() >= 1, "simulated payments are labelled as simulated");
 await page.screenshot({ path: `${SHOTS}/desktop-account.png`, fullPage: true });
 await page.goBack();
 
@@ -178,7 +181,7 @@ await other.close();
 if (DATA && process.env.E2E_WEBHOOK_SECRET) {
   await page.goto(`${BASE}/check/p13`);
   await page.getByRole("button", { name: "2 отделни спални" }).first().click();
-  await page.getByRole("button", { name: /Провери дали материалът е достатъчен/ }).click();
+  await page.getByRole("button", { name: /Запази и провери дали данните стигат/ }).click();
   await page.getByRole("button", { name: /Плати 19 €/ }).waitFor();
   const oid = page.url().split("/orders/")[1].split("?")[0];
   const dbPath = path.join(DATA, "db.json");
@@ -264,24 +267,135 @@ if (DATA && process.env.E2E_WEBHOOK_SECRET) {
   const hc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const hp = await hc.newPage();
   await hp.goto(`${BASE}/`);
-  ok((await hp.locator("h1").innerText()).includes("Преди да купиш имот"), "home: new headline");
-  await hp.fill("#hero-q", "Търся тристаен в Лозенец до 250 000 евро с гараж");
-  await hp.getByRole("button", { name: "↘ Търси" }).click();
-  await hp.waitForURL(/go=1/);
+  ok((await hp.locator("h1").innerText()).includes("Струва ли си този имот"), "home: headline");
+  ok((await hp.getByTestId("link-start").innerText()).includes("Доклади от 19 €. Анализът започва след плащане."), "home: price note under the link field");
+  await hp.goto(`${BASE}/?go=1`);
+  await hp.fill("[data-testid=words-search] input[name=q]", "Търся тристаен в Лозенец до 250 000 евро с гараж");
+  await hp.getByRole("button", { name: "Търси с думи" }).click();
+  await hp.waitForURL(/parsed=1/);
   const u = new URL(hp.url());
-  ok(u.searchParams.get("budget") === "250000" && u.searchParams.getAll("district").includes("Лозенец"), "home: plain-words search becomes filters");
+  ok(u.searchParams.get("budget") === "250000" && u.searchParams.getAll("district").includes("Лозенец"), "search: plain words become filters");
   const expl = await hp.getByTestId("query-explain").innerText();
-  ok(expl.includes("Разбрахме") && expl.includes("гараж"), "home: unfilterable wishes are listed, not dropped");
+  ok(expl.includes("Разбрахме") && expl.includes("гараж"), "search: unfilterable wishes are listed, not dropped");
 
+  // link → confirm data → draft → packages; Pro purchase; forged success page; Premium locked until approval
   await hp.goto(`${BASE}/`);
-  await hp.getByRole("tab", { name: "Искам да анализирам имот" }).click();
+  await hp.fill("#start-url", "https://example.com/obiava/123");
+  await hp.getByRole("button", { name: "Подготви анализ" }).click();
+  await hp.waitForURL(/\/analyze\?url=/);
+  ok((await hp.getByTestId("link-note").innerText()).includes("Не четем автоматично"), "analyze: an unreadable link is explained, nothing is fetched");
   await hp.selectOption("#a-district", "Овча купел");
   await hp.fill("#a-price", "165000");
   await hp.fill("#a-area", "64");
+  await hp.selectOption("#a-cond", "акт 16");
   await hp.fill("#a-text", "Двустаен, южно изложение, акт 16, шпакловка и замазка.");
-  await hp.getByRole("button", { name: "Анализирай имота" }).click();
+  await hp.getByRole("button", { name: "Продължи" }).click();
   await hp.waitForURL(/\/check\//);
-  ok(hp.url().includes("/check/man"), "analyze: manual property without a link goes to the check step");
+  await hp.setInputFiles("#plan", path.join(fx, "plan.png"));
+  await hp.getByRole("button", { name: "Място за бюро" }).first().click();
+  await hp.selectOption("#renovation", "new_finish");
+  await hp.fill("#totalBudget", "200000");
+  await hp.getByRole("button", { name: /Запази и провери/ }).click();
+  await hp.getByTestId("packages").waitFor();
+  const oid = hp.url().split("/orders/")[1].split("?")[0];
+  ok((await hp.getByTestId("prepared").innerText()).includes("200"), "draft: prepared data shown before payment, with the buyer's budget");
+  ok(await hp.getByTestId("report").count() === 0, "draft: no report and no fake progress before payment");
+  await hp.goto(`${BASE}/orders/${oid}?back=1&paid=1`);
+  ok(await hp.getByTestId("report").count() === 0 && (await hp.getByTestId("order-status").innerText()).includes("очаква плащане"), "forged success page changes nothing");
+  await hp.getByTestId("pkg-pro").click();
+  await hp.getByRole("button", { name: /Плати 49 € и стартирай анализа/ }).click();
+  await hp.waitForURL(/\/login/);
+  await hp.fill("#login-email", "pro@example.com");
+  await hp.getByTestId("terms").check();
+  await hp.getByTestId("opt-email").check();
+  await hp.getByRole("button", { name: /Изпрати линк за вход/ }).click();
+  await hp.getByTestId("demo-login-link").click();
+  await hp.getByRole("button", { name: /Влез/ }).click();
+  await hp.waitForURL(/\/orders\//);
+  await hp.getByTestId("pkg-pro").click();
+  await hp.getByRole("button", { name: /Плати 49 €/ }).click();
+  await hp.waitForURL(/\/pay\/simulated\//);
+  await hp.goBack();
+  await hp.getByTestId("pkg-pro").click();
+  await hp.getByRole("button", { name: /Плати 49 €/ }).click();
+  await hp.waitForURL(/\/pay\/simulated\//);
+  await hp.getByRole("button", { name: "Потвърди симулираното плащане" }).click();
+  await hp.getByTestId("report").waitFor({ timeout: 20000 });
+  ok(await hp.getByTestId("report-renovation").count() === 1 && await hp.getByTestId("report-budget").count() === 1 && await hp.getByTestId("report-negotiation").count() === 1, "Pro report: renovation range, total budget and negotiation sections");
+  await hp.screenshot({ path: `${SHOTS}/report-pro.png`, fullPage: true });
+  await hp.goto(`${BASE}/account`);
+  ok(await hp.getByTestId("account-payments").locator("tbody tr").count() === 1, "Pro: returning to checkout did not create a second payment");
+  ok(await hp.locator("[data-testid=consent-settings] input[type=checkbox]").first().isChecked(), "consent: email opt-in from registration is shown in the profile");
+
+  // Premium: sold only with an architect; stays locked until the assigned architect approves
+  if (process.env.E2E_PREMIUM === "1") {
+    await hp.goto(`${BASE}/analyze`);
+    await hp.selectOption("#a-district", "Изток");
+    await hp.fill("#a-price", "210000");
+    await hp.fill("#a-area", "80");
+    await hp.getByRole("button", { name: "Продължи" }).click();
+    await hp.waitForURL(/\/check\//);
+    await hp.setInputFiles("#plan", path.join(fx, "plan.png"));
+    await hp.getByRole("button", { name: "Тераса" }).first().click();
+    await hp.getByRole("button", { name: /Запази и провери/ }).click();
+    await hp.getByTestId("pkg-premium").click();
+    await hp.getByRole("button", { name: /Плати 149 €/ }).click();
+    await hp.getByRole("button", { name: "Потвърди симулираното плащане" }).click();
+    await hp.getByTestId("expert-wait").waitFor({ timeout: 20000 });
+    const pid = hp.url().split("/orders/")[1].split("?")[0];
+    ok(await hp.getByTestId("report").count() === 0, "Premium: report hidden while at the architect");
+    ok((await hp.request.get(`${BASE}/api/orders/${pid}/pdf`)).status() === 404, "Premium: PDF refused before approval");
+
+    const ec = await browser.newContext();
+    const ep = await ec.newPage();
+    await ep.goto(`${BASE}/login?next=/expert`);
+    await ep.fill("#login-email", "arhitekt@example.com");
+    await ep.getByTestId("terms").check();
+    await ep.getByRole("button", { name: /Изпрати линк за вход/ }).click();
+    await ep.getByTestId("demo-login-link").click();
+    await ep.getByRole("button", { name: /Влез/ }).click();
+    ok((await ep.goto(`${BASE}/expert`)).status() === 404, "expert page is hidden from a plain client");
+    const adm = { headers: { origin: BASE, "x-admin-token": process.env.E2E_ADMIN_TOKEN ?? "local-admin" } };
+    await ep.request.post(`${BASE}/api/admin/action`, { ...adm, form: { action: "set_role", email: "arhitekt@example.com", role: "expert" }, maxRedirects: 0 });
+    await ep.goto(`${BASE}/expert`);
+    ok(await ep.getByTestId("review-case").count() === 0, "expert sees no case that is not assigned to them");
+    const data = JSON.parse(fs.readFileSync(`${DATA}/db.json`, "utf8"));
+    const review = data.rows.expert_reviews.find((r) => r.orderId === pid);
+    await ep.request.post(`${BASE}/api/admin/action`, { ...adm, form: { action: "assign_review", id: review.id, email: "arhitekt@example.com" }, maxRedirects: 0 });
+    await ep.goto(`${BASE}/expert`);
+    ok(await ep.getByTestId("review-case").count() === 1, "expert sees the assigned case");
+    await ep.getByLabel("Становище").fill("Планът показва две отделни спални с вход от коридора. Кухнята е част от дневната; отделянето ѝ изисква проверка на вентилацията на място.");
+    await ep.getByRole("button", { name: "Одобри и публикувай" }).click();
+    await ep.waitForLoadState("networkidle");
+    await hp.goto(`${BASE}/orders/${pid}`);
+    ok(await hp.getByTestId("report-expert").count() === 1, "Premium: published with the architect's opinion after approval");
+    await ec.close();
+  } else {
+    await hp.goto(`${BASE}/orders/${oid}`);
+  }
+
+  // admin: funnel and finance agree with what was just bought (1 Basic + 1 Pro, + 1 Premium when enabled)
+  const ac = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const ap2 = await ac.newPage();
+  await ap2.goto(`${BASE}/admin`);
+  await ap2.fill("input[name=token]", process.env.E2E_ADMIN_TOKEN ?? "local-admin");
+  await ap2.getByRole("button", { name: "Вход" }).click();
+  await ap2.getByTestId("admin-funnel").waitFor();
+  const paidCount = JSON.parse(fs.readFileSync(`${DATA}/db.json`, "utf8")).payments.filter((p) => p.status === "paid").length;
+  const fin = await ap2.getByTestId("admin-finance").innerText();
+  ok(paidCount === (process.env.E2E_PREMIUM === "1" ? 3 : 2), `admin: ${paidCount} paid payments in the store match the purchases made`);
+  ok(fin.includes("Basic") && fin.includes("Pro") && /непълно|неизвест/i.test(fin), "admin finance: per package, unknown costs marked, not shown as profit");
+  ok(await ap2.getByTestId("admin-queues").count() === 1 && await ap2.getByTestId("admin-config").count() === 1 && await ap2.getByTestId("admin-audit").count() === 1, "admin: queues, config check and audit log sections render");
+  await ap2.screenshot({ path: `${SHOTS}/admin.png`, fullPage: true });
+  await ap2.goto(`${BASE}/admin/clients`);
+  ok((await ap2.content()).includes("pro@example.com"), "admin clients: the buyer is listed");
+  await ac.close();
+
+  // a second client cannot read this order, its status, its PDF
+  const xc = await browser.newContext();
+  const xp = await xc.newPage();
+  ok((await xp.goto(`${BASE}/orders/${oid}`)).status() === 404 && (await xp.request.get(`${BASE}/api/orders/${oid}/pdf`)).status() === 404, "another visitor cannot open the order or its PDF");
+  await xc.close();
 
   await hp.goto(`${BASE}/calculators?price=150000&area=70`);
   const tot = await hp.getByTestId("investment-total").innerText();
@@ -296,7 +410,7 @@ if (DATA && process.env.E2E_WEBHOOK_SECRET) {
   await hp.screenshot({ path: `${SHOTS}/calculators.png`, fullPage: true });
 
   await hp.goto(`${BASE}/sample-report`);
-  ok((await hp.getByTestId("sample-banner").innerText()).includes("демо имот"), "sample report: clearly labelled as demo");
+  ok((await hp.getByTestId("sample-banner").innerText()).includes("измислен имот"), "sample report: clearly labelled as a made-up property");
   ok(await hp.getByTestId("report").count() === 1, "sample report: renders the report");
   await hp.goto(`${BASE}/`);
   await hp.screenshot({ path: `${SHOTS}/home-new.png` });
@@ -344,7 +458,7 @@ ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.inner
 await mp.goto(`${BASE}/check/p02`);
 await mp.screenshot({ path: `${SHOTS}/mobile-check.png`, fullPage: true });
 await mp.getByRole("button", { name: "Място за бюро" }).first().click();
-await mp.getByRole("button", { name: /Провери дали материалът е достатъчен/ }).click();
+await mp.getByRole("button", { name: /Запази и провери дали данните стигат/ }).click();
 await mp.getByRole("button", { name: /Плати 19 €/ }).waitFor();
 await loginViaPay(mp, "mobilen@example.com");
 await mp.screenshot({ path: `${SHOTS}/mobile-after-login.png` });
@@ -356,6 +470,10 @@ ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.inner
 await mp.goto(`${BASE}/`);
 await mp.screenshot({ path: `${SHOTS}/mobile-home.png`, fullPage: true });
 ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile home: no horizontal overflow");
+ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile home (link start): no horizontal overflow");
+await mp.goto(`${BASE}/account`);
+ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile account: no horizontal overflow");
+await mp.screenshot({ path: `${SHOTS}/mobile-account.png`, fullPage: true });
 await mp.goto(`${BASE}/calculators`);
 ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile calculators: no horizontal overflow");
 await mp.goto(`${BASE}/packages`);

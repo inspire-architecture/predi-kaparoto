@@ -193,7 +193,13 @@ export class LocalStore implements Store {
     });
   }
 
-  insertPayment(p: Payment) { return this.tx((db) => void db.payments.push(p)); }
+  insertPayment(p: Payment) {
+    return this.tx((db) => {
+      // Same rule as the primary key in Postgres: a second insert with the same id fails.
+      if (db.payments.some((x) => x.id === p.id)) throw new Error("duplicate_payment_id");
+      db.payments.push(p);
+    });
+  }
   getPayment(id: string) { return this.q((db) => db.payments.find((p) => p.id === id) ?? null); }
   updatePayment(p: Payment) {
     return this.tx((db) => { db.payments = db.payments.map((x) => (x.id === p.id ? p : x)); });

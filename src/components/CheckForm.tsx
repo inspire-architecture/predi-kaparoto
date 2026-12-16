@@ -94,15 +94,26 @@ export function CheckForm(props: { propertyId: string; hasListingPlan: boolean; 
         </p>
       </section>
 
-      <section className="card space-y-3 p-5">
-        <h2 className="font-medium">3. Въпрос към архитект (по желание)</h2>
-        <textarea name="architectQuestion" className="field" rows={2} maxLength={600} placeholder="Напр. може ли проходната стая да получи отделен вход?" />
-        <p className="hint">Ако има конкретен въпрос, след доклада ще ти предложим преглед от архитект (+60 €).</p>
+      <section className="card space-y-4 p-5">
+        <h2 className="font-medium">3. Цел и бюджет</h2>
+        <p className="text-sm text-ink-soft">Ако не знаеш — остави „Не знам“. Ще го отбележим като допускане, няма да гадаем.</p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div><label className="label" htmlFor="purpose">Цел на покупката</label>
+            <select id="purpose" name="purpose" className="field" defaultValue=""><option value="">Не знам</option><option value="home">За живеене</option><option value="investment">Инвестиция</option><option value="other">Друго</option></select></div>
+          <div><label className="label" htmlFor="totalBudget">Общ бюджет, €</label>
+            <input id="totalBudget" name="totalBudget" inputMode="numeric" className="field" placeholder="Не знам" /></div>
+          <div><label className="label" htmlFor="renovation">Планиран ремонт</label>
+            <select id="renovation" name="renovation" className="field" defaultValue=""><option value="">Не знам</option><option value="none">Без ремонт</option><option value="cosmetic">Козметичен</option><option value="partial">Частичен</option><option value="complete">Пълен</option><option value="new_finish">Довършване на ново строителство</option></select></div>
+        </div>
+        <div>
+          <label className="label" htmlFor="architectQuestion">Въпрос към архитект (само за Premium, по желание)</label>
+          <textarea id="architectQuestion" name="architectQuestion" className="field" rows={2} maxLength={600} placeholder="Напр. може ли проходната стая да получи отделен вход?" />
+        </div>
       </section>
 
       {error && <p role="alert" className="rounded-none bg-amber-soft p-3 text-sm text-amber">{error}</p>}
-      <button className="btn-primary w-full py-3" disabled={busy}>{busy ? "Проверяваме материала…" : "Провери дали материалът е достатъчен"}</button>
-      <p className="text-center text-xs text-ink-faint">Нищо не плащаш на тази стъпка.</p>
+      <button className="btn-primary w-full py-3" disabled={busy}>{busy ? "Проверяваме данните…" : "Запази и провери дали данните стигат"}</button>
+      <p className="text-center text-xs text-ink-faint">Нищо не плащаш на тази стъпка. Анализът започва след плащане.</p>
     </form>
   );
 }

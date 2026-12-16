@@ -8,7 +8,7 @@ import { track } from "./analytics";
 import { activity } from "./ops";
 import { crmEvent } from "./crm/outbox";
 import { salesBlockers } from "./configCheck";
-import type { Order, PackageId, Payment } from "./types";
+import type { Order, Payment } from "./types";
 
 /** What we need from a payment provider. Stripe in test mode, the local simulation, or a mock in tests. */
 export interface SessionInfo { id: string; paymentStatus: string; amountTotal: number | null; currency: string | null; livemode: boolean; orderId: string | null; paymentId: string | null; paymentIntent: string | null; priceIds: string[] }
@@ -117,7 +117,10 @@ export async function startCheckout(order: Order, pkg: unknown, email?: string):
 
   const def = CATALOG[pkg];
   const hash = inputHash(order);
-  const id = `pay_${crypto.createHash("sha256").update(`${order.id}:${pkg}:${hash}:${PRICE_VERSION}`).digest("base64url").slice(0, 16)}`;
+  // A failed or expired attempt is final, so the next try needs its own payment and provider session;
+  // repeated clicks within one attempt still map to the same id.
+  const attempt = existing.filter((p) => p.status === "failed" || p.status === "expired").length;
+  const id = `pay_${crypto.createHash("sha256").update(`${order.id}:${pkg}:${hash}:${PRICE_VERSION}:${attempt}`).digest("base64url").slice(0, 16)}`;
   const same = existing.find((p) => p.id === id && p.status === "pending" && p.checkoutUrl);
   if (same) return { url: same.checkoutUrl!, payment: same };
   for (const p of existing.filter((x) => x.status === "pending" && x.id !== id)) {
