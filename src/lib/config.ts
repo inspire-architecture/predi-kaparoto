@@ -45,6 +45,14 @@ export const config = {
     if (process.env.ALLOW_SIMULATED_PAYMENTS === "0") return false;
     return process.env.NODE_ENV !== "production" || process.env.ALLOW_SIMULATED_PAYMENTS === "1";
   },
+  /**
+   * Property catalogue (search, saved/compare, public property pages, listing
+   * submissions). Off: the product analyses one property the buyer brings.
+   * The code stays for later; CATALOG_ENABLED=1 turns it back on.
+   */
+  get catalogEnabled() {
+    return process.env.CATALOG_ENABLED === "1";
+  },
   get workerSecret() {
     return process.env.WORKER_SECRET || process.env.CRON_SECRET || null;
   },

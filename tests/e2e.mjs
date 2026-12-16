@@ -56,34 +56,12 @@ await page.waitForURL(/\/login/);
 ok(true, "account page requires login");
 await page.screenshot({ path: `${SHOTS}/desktop-login.png` });
 
-await page.goto(`${BASE}/?go=1&budget=200000&budget_imp=must&bedrooms=2&bedrooms_imp=must`);
-const cards = await page.getByTestId("result-card").count();
-ok(cards > 0, `search with must filters returns ${cards} cards`);
-ok(await page.getByText("2 оферти за същия имот").count() === 1, "property with two offers shows one card with both prices");
-ok(await page.getByText("Броят отделни спални не е потвърден (няма план)").count() >= 1, "missing plan → 'не е потвърден', not excluded");
-ok(await page.getByText("Апартамент в Надежда 2 (непълни данни)").count() === 1, "insufficient-data property is listed with unknowns");
-ok(await page.getByText("Тристаен в Изток със спалня през дневна").count() === 0, "plan with 1 separate bedroom excluded by must filter");
-await page.screenshot({ path: `${SHOTS}/desktop-search.png`, fullPage: false });
-
-// save & compare
-for (const id of ["p01", "p13", "p03", "p04"]) {
-  await page.goto(`${BASE}/property/${id}`);
-  await page.getByRole("button", { name: /Добави за сравнение/ }).click();
-}
-ok(await page.getByText(/Можеш да сравниш до 3 имота/).count() === 1, "4th compare is refused (max 3)");
-await page.goto(`${BASE}/saved`);
-await page.getByTestId("compare-table").waitFor();
-const cols = await page.locator("[data-testid=compare-table] thead th").count();
-ok(cols === 4, `compare table has 3 property columns (got ${cols - 1})`);
-await page.screenshot({ path: `${SHOTS}/desktop-compare.png`, fullPage: true });
-
-// external link (no reading of third-party pages)
-await page.fill("#x-url", "https://example.org/obyava/123");
-await page.selectOption("#x-district", "Витоша");
-await page.fill("#x-price", "155000");
-await page.getByRole("button", { name: "Добави към запазените" }).click();
-await page.getByText(/Не четем автоматично страници/).waitFor();
-ok(true, "manual external link asks for key data instead of empty page");
+// no property catalogue on the public site
+ok(await page.getByText(/Търсене:|Виж всички .* имота/).count() === 0 && await page.locator("header").getByText(/Търси имот|Сравни имоти/).count() === 0, "home and header have no property search or catalogue");
+await page.goto(`${BASE}/?go=1&budget=200000`);
+ok(new URL(page.url()).search === "", "old search links land on the home page");
+for (const u of ["/saved", "/property/p01", "/list-property"]) ok((await page.goto(`${BASE}${u}`)).status() === 404, `${u} is not available (no catalogue)`);
+ok((await page.request.get(`${BASE}/api/properties?ids=p01`)).status() === 404, "catalogue API is off");
 
 // insufficient data → no payment
 await page.goto(`${BASE}/check/p07`);
@@ -210,58 +188,6 @@ if (DATA && process.env.E2E_WEBHOOK_SECRET) {
 }
 
 // ---------- Mobile ----------
-// ---------- Listing a property (free, reviewed before publishing) ----------
-{
-  const lp = await ctx.newPage();
-  await lp.goto(`${BASE}/list-property`);
-  ok(lp.url().includes("/list-property"), "list-property: signed-in user sees the form");
-  await lp.getByRole("button", { name: "Агенция" }).click();
-  await lp.fill("#lp-agency", "Тест Имоти ООД");
-  await lp.fill("#lp-title", "E2E тристаен в Изток");
-  await lp.selectOption("#lp-district", "Изток");
-  await lp.fill("#lp-price", "260000");
-  await lp.fill("#lp-net", "88");
-  await lp.fill("#lp-bed", "2");
-  await lp.fill("#lp-desc", "Тристаен апартамент с две спални, тераса и паркомясто в двора.");
-  await lp.getByRole("button", { name: "Изпрати за преглед" }).click();
-  ok(await lp.getByRole("alert").innerText().then((t) => /Потвърди|декларира/i.test(t)).catch(() => false) || (await lp.locator("input[name=rightsDeclared]:invalid").count()) === 1, "list-property: rights declaration required");
-  await lp.check("input[name=rightsDeclared]");
-  await lp.getByRole("button", { name: "Изпрати за преглед" }).click();
-  await lp.getByTestId("submission-done").waitFor();
-  await lp.screenshot({ path: `${SHOTS}/list-property.png`, fullPage: true });
-  ok((await lp.getByTestId("my-submissions").innerText()).includes("Чака преглед"), "list-property: shows pending status");
-  await lp.goto(`${BASE}/?go=1&district=Изток`);
-  ok(!(await lp.content()).includes("E2E тристаен в Изток"), "list-property: pending listing not in search");
-
-  const ad = await browser.newContext();
-  const ap = await ad.newPage();
-  await ap.goto(`${BASE}/admin`);
-  await ap.fill("input[name=token]", process.env.E2E_ADMIN_TOKEN ?? "local-admin");
-  await ap.getByRole("button", { name: "Вход" }).click();
-  await ap.getByTestId("admin-submissions").waitFor();
-  const item = ap.locator("[data-testid=admin-submissions] li", { hasText: "E2E тристаен в Изток" });
-  ok(await item.count() === 1, "admin: pending submission listed");
-  await item.getByRole("button", { name: "Публикувай" }).click();
-  await ap.waitForURL(/\/admin/);
-  ok(!(await ap.getByTestId("admin-submissions").innerText()).includes("E2E тристаен в Изток"), "admin: published submission leaves the queue");
-  await ad.close();
-
-  await lp.goto(`${BASE}/list-property`);
-  ok((await lp.getByTestId("my-submissions").innerText()).includes("Публикувана"), "list-property: shows published status");
-  await lp.goto(`${BASE}/?go=1&district=Изток`);
-  ok((await lp.content()).includes("E2E тристаен в Изток"), "list-property: published listing appears in search");
-
-  const anon = await browser.newContext();
-  const an = await anon.newPage();
-  await an.goto(`${BASE}/list-property`);
-  ok(an.url().includes("/login?next=%2Flist-property") || an.url().includes("/login?next=/list-property"), "list-property: signed out redirects to login");
-  await an.goto(`${BASE}/how-we-earn`);
-  ok(await an.locator("h1").count() === 1 && (await an.getByTestId("earn-not").innerText()).includes("Комисиона"), "how-we-earn: page renders");
-  await an.screenshot({ path: `${SHOTS}/how-we-earn.png`, fullPage: true });
-  await anon.close();
-  await lp.close();
-}
-
 // ---------- Phase 1: hero modes, calculators, sample analysis ----------
 {
   const hc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -269,15 +195,6 @@ if (DATA && process.env.E2E_WEBHOOK_SECRET) {
   await hp.goto(`${BASE}/`);
   ok((await hp.locator("h1").innerText()).includes("Струва ли си този имот"), "home: headline");
   ok((await hp.getByTestId("link-start").innerText()).includes("Доклади от 19 €. Анализът започва след плащане."), "home: price note under the link field");
-  await hp.goto(`${BASE}/?go=1`);
-  await hp.fill("[data-testid=words-search] input[name=q]", "Търся тристаен в Лозенец до 250 000 евро с гараж");
-  await hp.getByRole("button", { name: "Търси с думи" }).click();
-  await hp.waitForURL(/parsed=1/);
-  const u = new URL(hp.url());
-  ok(u.searchParams.get("budget") === "250000" && u.searchParams.getAll("district").includes("Лозенец"), "search: plain words become filters");
-  const expl = await hp.getByTestId("query-explain").innerText();
-  ok(expl.includes("Разбрахме") && expl.includes("гараж"), "search: unfilterable wishes are listed, not dropped");
-
   // link → confirm data → draft → packages; Pro purchase; forged success page; Premium locked until approval
   await hp.goto(`${BASE}/`);
   await hp.fill("#start-url", "https://example.com/obiava/123");
@@ -448,13 +365,10 @@ if (DATA && process.env.E2E_WEBHOOK_SECRET) {
 
 const m = await browser.newContext({ ...devices["iPhone 13"] });
 const mp = await m.newPage();
-await mp.goto(`${BASE}/?go=1&budget=200000`);
+await mp.goto(`${BASE}/`);
 await mp.screenshot({ path: `${SHOTS}/mobile-search.png` });
 const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-ok(!overflow, "mobile search: no horizontal overflow");
-await mp.goto(`${BASE}/property/p01`);
-await mp.screenshot({ path: `${SHOTS}/mobile-property.png`, fullPage: true });
-ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile property: no horizontal overflow");
+ok(!overflow, "mobile home (first view): no horizontal overflow");
 await mp.goto(`${BASE}/check/p02`);
 await mp.screenshot({ path: `${SHOTS}/mobile-check.png`, fullPage: true });
 await mp.getByRole("button", { name: "Място за бюро" }).first().click();
@@ -479,8 +393,6 @@ ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.inner
 await mp.goto(`${BASE}/packages`);
 ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile packages: no horizontal overflow");
 await mp.screenshot({ path: `${SHOTS}/mobile-packages.png`, fullPage: true });
-await mp.goto(`${BASE}/saved`);
-await mp.screenshot({ path: `${SHOTS}/mobile-saved.png`, fullPage: true });
 
 await browser.close();
 console.log(failures ? `\n${failures} FAILED` : "\nall e2e checks passed");

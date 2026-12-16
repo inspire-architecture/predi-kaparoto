@@ -74,9 +74,9 @@ export default function PackagesPage() {
 
       <section className="panel-dark mt-8 p-6 sm:p-10">
         <h2 className="text-lg font-bold uppercase">Не знаеш откъде да започнеш?</h2>
-        <p className="mt-3 max-w-2xl text-sm text-white/75">Ако още избираш — започни с търсенето и доклада за 19 €. Ако вече преговаряш за капаро — пакет „Преди капарото“. Ако жилището е на шпакловка и замазка — „Втори бюджет“.</p>
+        <p className="mt-3 max-w-2xl text-sm text-white/75">Ако си харесал(а) имот — започни с чернова и Basic за 19 €. Ако вече преговаряш за капаро — пакет „Преди капарото“. Ако жилището е на шпакловка и замазка — „Втори бюджет“.</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/?go=1#search" className="btn bg-white text-ink hover:bg-brand-soft">↘ Търсене</Link>
+          <Link href="/analyze" className="btn bg-white text-ink hover:bg-brand-soft">↘ Подготви анализ</Link>
           <a href="#step-pre_deposit" className="btn-primary">Преди капарото</a>
           <a href="#step-second_budget" className="btn border border-white/40 text-white hover:bg-white/10">Втори бюджет</a>
         </div>
@@ -112,7 +112,7 @@ function Step({ p }: { p: PackageStep }) {
             <ServiceRequestForm only={p.id} />
           </details>
         ) : (
-          <Link href={"/?go=1#search"} className="btn-secondary mt-auto w-full">{p.id === "free" ? "Търси" : "Избери имот"}</Link>
+          <Link href="/analyze" className="btn-secondary mt-auto w-full">{p.id === "free" ? "Започни" : "Подготви анализ"}</Link>
         )}
       </div>
     </li>

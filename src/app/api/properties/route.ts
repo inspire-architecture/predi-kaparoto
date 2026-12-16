@@ -1,11 +1,13 @@
+import { config } from "@/lib/config";
 import type { NextRequest } from "next/server";
 import { getStore } from "@/lib/store";
 import { currentOwnerId } from "@/lib/session";
 import { buildOffers } from "@/lib/search";
-import { json } from "@/lib/http";
+import { fail, json } from "@/lib/http";
 
 /** Saved/compare view: returns only properties visible to this browser. */
 export async function GET(req: NextRequest) {
+  if (!config.catalogEnabled) return fail("Не е намерено", 404);
   const ids = (req.nextUrl.searchParams.get("ids") ?? "").split(",").filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 50);
   const owner = await currentOwnerId();
   const store = await getStore();

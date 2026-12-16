@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import type { NextRequest } from "next/server";
 import { getStore } from "@/lib/store";
 import { currentAccount } from "@/lib/auth";
@@ -6,6 +7,7 @@ import { MAX_PENDING_PER_ACCOUNT, parseSubmission } from "@/lib/submissions";
 
 /** Free listing by an owner or agency. Kept private until an admin reviews it. */
 export async function POST(req: NextRequest) {
+  if (!config.catalogEnabled) return fail("Не е намерено", 404);
   if (!sameOrigin(req)) return fail("forbidden", 403);
   const account = await currentAccount();
   if (!account) return json({ error: "Влез, за да листваш имот", login: "/login?next=/list-property" }, 401);
