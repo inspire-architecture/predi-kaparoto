@@ -167,8 +167,21 @@ export type OrderStatus =
   | "awaiting_payment"
   | "paid"
   | "processing"
+  | "expert_review"    // Premium: analysis done, waiting for the architect's approval
   | "report_ready"
-  | "analysis_failed";
+  | "analysis_failed"
+  | "needs_attention"  // paid, but a person must look at it (no new payment is asked)
+  | "refunded";
+
+export type PackageId = "basic" | "pro" | "premium";
+export type PaymentState = "none" | "pending" | "paid" | "failed" | "expired" | "partially_refunded" | "refunded";
+
+/** What the buyer told us about the purchase. null = "не знам". */
+export interface BuyerContext {
+  purpose: "home" | "investment" | "other" | null;
+  totalBudgetEur: number | null;
+  renovation: "none" | "cosmetic" | "partial" | "complete" | "new_finish" | null;
+}
 
 export interface Order {
   id: string;
@@ -182,6 +195,18 @@ export interface Order {
   readiness: Readiness;
   analysisAttempts: number;
   lastErrorCode?: string;
+  /** Chosen at checkout and frozen with the price and the input it was sold for. */
+  package?: PackageId;
+  priceCents?: number;
+  priceVersion?: string;
+  inputVersion?: number;
+  inputHash?: string;
+  context?: BuyerContext;
+  paymentState?: PaymentState;
+  /** true for simulated and Stripe test-mode orders; kept apart from real money in admin. */
+  test?: boolean;
+  source?: string;
+  openedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -197,8 +222,15 @@ export interface Payment {
   currency: "eur";
   provider: "stripe_test" | "simulated";
   providerRef?: string; // Stripe Checkout session id
-  status: "pending" | "paid";
+  status: "pending" | "paid" | "failed" | "expired" | "partially_refunded" | "refunded";
   paidAt?: string;
+  package?: PackageId;
+  priceVersion?: string;
+  inputHash?: string;
+  checkoutUrl?: string;
+  paymentIntent?: string;
+  refundedCents?: number;
+  test?: boolean;
   createdAt: string;
 }
 
@@ -228,7 +260,38 @@ export interface Report {
   scopeNotes: string[];
   nextAction: { title: string; why: string };
   createdAt: string;
+  package?: PackageId;
+  version?: number;
+  extras?: ReportExtras;
 }
+
+export interface ReportExtras {
+  missing: string[];
+  viewingQuestions: string[];
+  /** Pro and Premium only. Ranges with their assumptions, never a quote. */
+  renovation?: { level: string; areaM2: number; lowEur: number; midEur: number; highEur: number; assumptions: string[] };
+  budget?: { totalEur: number; feesEur: number; budgetEur: number | null; fits: boolean | null; assumptions: string[] };
+  negotiation?: string[];
+  /** Premium only, written and approved by the architect. */
+  expertOpinion?: { text: string; approvedBy: string; approvedAt: string };
+}
+
+/** A generic row for the operational tables (jobs, outbox, audit log, …). */
+export interface Row<D = Record<string, unknown>> {
+  id: string;
+  ownerId?: string | null;
+  orderId?: string | null;
+  uniq?: string | null;
+  status?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  data: D;
+}
+export const ROW_TABLES = [
+  "consent_events", "webhook_events", "jobs", "expert_reviews", "activity_events", "cost_entries",
+  "crm_outbox", "crm_contacts", "audit_log", "ai_runs", "service_tasks", "rate_limits",
+] as const;
+export type RowTable = (typeof ROW_TABLES)[number];
 
 export interface ArchitectRequest {
   id: string;
@@ -277,6 +340,12 @@ export interface Account {
   email: string; // lower-case
   createdAt: string;
   lastLoginAt: string;
+  role?: "client" | "expert" | "admin";
+  phone?: string;
+  termsVersion?: string;
+  termsAcceptedAt?: string;
+  authProvider?: "email" | "google";
+  deletedAt?: string;
 }
 
 /** One-time sign-in link. Only the SHA-256 of the token is stored. */
@@ -287,7 +356,11 @@ export interface LoginToken {
   createdAt: string;
   expiresAt: string;
   usedAt?: string;
+  signup?: SignupChoices;
 }
+
+/** What was ticked on the sign-in form. Terms are separate from the two optional marketing consents. */
+export interface SignupChoices { terms: boolean; emailOptIn: boolean; smsOptIn: boolean; phone?: string }
 
 /**
  * A listing sent in by an owner or agency through the site. It stays private

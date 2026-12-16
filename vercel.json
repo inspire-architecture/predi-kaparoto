@@ -1,0 +1,4 @@
+{
+  "git": { "deploymentEnabled": { "setup/integrations": false } },
+  "crons": [{ "path": "/api/worker/run", "schedule": "0 3 * * *" }]
+}

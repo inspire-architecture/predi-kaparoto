@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "2mb" },
   },
+  // The PDF route reads its embedded fonts from disk at run time.
+  outputFileTracingIncludes: { "/api/orders/[id]/pdf": ["./src/assets/fonts/*.ttf"] },
   poweredByHeader: false,
 };
 

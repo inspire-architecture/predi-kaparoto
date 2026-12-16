@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SavedCount } from "./SavedCount";
 import { t } from "@/lib/i18n";
 
 type Mode = { store: string; payments: string; analysis: string };
@@ -14,7 +13,7 @@ export function SiteHeader({ mode, signedIn }: { mode: Mode; signedIn: boolean }
         <p className="bg-amber-soft px-4 py-1 text-center text-[11px] text-amber">
           Демо режим:{" "}
           {[
-            mode.store === "local" && "фиктивни имоти",
+            mode.store === "local" && "локални тестови данни",
             mode.payments === "simulated" && "симулирано плащане",
             mode.analysis === "demo_rules" && "примерен анализ без AI",
           ].filter(Boolean).join(" · ")}
@@ -26,16 +25,14 @@ export function SiteHeader({ mode, signedIn }: { mode: Mode; signedIn: boolean }
           <span className="text-[15px] font-semibold tracking-tight text-brand">Преди капарото</span>
         </Link>
         <nav className="hidden items-center whitespace-nowrap lg:flex" aria-label="Основна навигация">
-          <Link href="/?go=1#search" className={nav}>{T.search}</Link>
           <Link href="/analyze" className={nav}>{T.analyze}</Link>
-          <Link href="/saved" className={nav}>{T.compare} <SavedCount /></Link>
+          <Link href="/sample-report" className={nav}>Примерен доклад</Link>
           <Link href="/calculators" className={nav}>{T.calculators}</Link>
           <Link href="/packages" className={nav}>{T.packages}</Link>
-          <Link href={signedIn ? "/account" : "/login"} className={nav}>{signedIn ? T.account : T.login}</Link>
+          <Link href={signedIn ? "/account" : "/login"} className={nav}>{signedIn ? "Моите анализи" : T.login}</Link>
         </nav>
         <div className="flex items-center gap-1 lg:hidden">
           <Link href="/analyze" className={nav}>Анализ</Link>
-          <Link href="/saved" className={nav} aria-label={T.saved}>★<SavedCount /></Link>
           <Link href={signedIn ? "/account" : "/login"} className={nav}>{signedIn ? T.account : T.login}</Link>
         </div>
       </div>

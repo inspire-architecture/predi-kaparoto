@@ -25,16 +25,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div>
               <p className="text-[15px] font-semibold text-brand">Преди капарото</p>
               <p className="mt-3 max-w-sm text-sm text-ink-soft">
-                Не продаваме имоти. Не взимаме комисиона. Агенциите не влияят на класирането и на анализа.
+                Не продаваме имоти. Нямаме каталог и не взимаме комисиона. Анализираме имота, който ти си избрал(а).
               </p>
             </div>
             <div className="text-sm">
               <p className="eyebrow !text-ink-faint">Продукт</p>
               <ul className="mt-3 space-y-2 text-ink-soft">
-                <li><Link href="/?go=1#search" className="hover:text-brand">Търсене</Link></li>
                 <li><Link href="/analyze" className="hover:text-brand">Анализирай имот</Link></li>
                 <li><Link href="/sample-report" className="hover:text-brand">Примерен анализ</Link></li>
-                <li><Link href="/saved" className="hover:text-brand">Запазени и сравнение</Link></li>
                 <li><Link href="/calculators" className="hover:text-brand">Калкулатори</Link></li>
                 <li><Link href="/packages" className="hover:text-brand">Пакети и цени</Link></li>
               </ul>
@@ -44,8 +42,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <ul className="mt-3 space-y-2 text-ink-soft">
                 <li><Link href="/how-we-work" className="hover:text-brand">Как работим</Link></li>
                 <li><Link href="/how-we-earn" className="hover:text-brand">Как печелим</Link></li>
-                <li><Link href="/list-property" className="hover:text-brand">Листвай имот</Link></li>
-                <li><Link href="/account" className="hover:text-brand">Профил и плащания</Link></li>
+                <li><Link href="/account" className="hover:text-brand">Моите анализи</Link></li>
+                <li><Link href="/privacy" className="hover:text-brand">Данни и условия</Link></li>
                 <li><Link href="/admin" className="hover:text-brand">Администрация</Link></li>
               </ul>
             </div>

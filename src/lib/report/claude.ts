@@ -28,8 +28,11 @@ export async function claudeAnalyze(args: {
   needs: BuyerNeeds;
   catalog: SourceEntry[];
   files: StoredFile[];
-}): Promise<{ report: AiReportT; model: string }> {
-  const client = new Anthropic({ timeout: 180_000, maxRetries: 2 });
+  apiKey?: string;
+  maxOutputTokens?: number;
+}): Promise<{ report: AiReportT; model: string; usage: { inputTokens: number; outputTokens: number } }> {
+  // No automatic retries: a repeated paid request is decided by the worker, never blindly by the SDK.
+  const client = new Anthropic({ timeout: 180_000, maxRetries: 0, ...(args.apiKey ? { apiKey: args.apiKey } : {}) });
   const { property, needs, catalog, files } = args;
 
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
@@ -75,7 +78,7 @@ ${catalogText}
 
   const response = await client.beta.messages.parse({
     model: args.model,
-    max_tokens: 16000,
+    max_tokens: args.maxOutputTokens ?? 8000,
     thinking: { type: "adaptive" },
     output_config: { effort: "high", format: betaZodOutputFormat(AiReport) },
     betas: ["server-side-fallback-2026-07-01"],
@@ -88,5 +91,5 @@ ${catalogText}
   if (response.stop_reason === "max_tokens") throw new Error("ai_truncated");
   const parsed = AiReport.safeParse(response.parsed_output);
   if (!parsed.success) throw new Error("ai_invalid_output");
-  return { report: parsed.data, model: response.model };
+  return { report: parsed.data, model: response.model, usage: { inputTokens: response.usage?.input_tokens ?? 0, outputTokens: response.usage?.output_tokens ?? 0 } };
 }

@@ -50,6 +50,8 @@ export function ReportView({ report }: { report: Report }) {
         </section>
       ))}
 
+      {report.extras && <Extras x={report.extras} />}
+
       {report.scopeNotes.length > 0 && (
         <section className="card p-5 text-sm">
           <h2 className="mb-2 font-medium">Обхват и ограничения</h2>
@@ -59,5 +61,46 @@ export function ReportView({ report }: { report: Report }) {
         </section>
       )}
     </div>
+  );
+}
+
+const eur = (n: number) => `${n.toLocaleString("bg-BG")} €`;
+
+function List({ items }: { items: string[] }) {
+  return <ul className="list-disc space-y-1 pl-5 text-sm text-ink-soft">{items.map((i) => <li key={i}>{i}</li>)}</ul>;
+}
+
+/** Deterministic parts: missing data, viewing questions and, for Pro and Premium, ranges with their assumptions. */
+function Extras({ x }: { x: NonNullable<Report["extras"]> }) {
+  return (
+    <>
+      <section className="card p-5 sm:p-6" data-testid="report-missing"><h2 className="h-serif mb-3 text-xl">Липсващи данни</h2><List items={x.missing} /></section>
+      <section className="card p-5 sm:p-6" data-testid="report-questions"><h2 className="h-serif mb-3 text-xl">Въпроси за огледа</h2><List items={x.viewingQuestions} /></section>
+      {x.renovation && (
+        <section className="card p-5 sm:p-6" data-testid="report-renovation">
+          <h2 className="h-serif text-xl">Ремонт — ориентировъчен диапазон</h2>
+          <p className="mt-2 text-sm text-ink-soft">{x.renovation.level}, {x.renovation.areaM2} m²</p>
+          <p className="numeral mt-3 text-3xl">{eur(x.renovation.lowEur)} – {eur(x.renovation.highEur)}</p>
+          <p className="mb-3 text-sm text-ink-soft">очаквано {eur(x.renovation.midEur)} · не е оферта</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Допускания</p><List items={x.renovation.assumptions} />
+        </section>
+      )}
+      {x.budget && (
+        <section className="card p-5 sm:p-6" data-testid="report-budget">
+          <h2 className="h-serif text-xl">Общ бюджет</h2>
+          <p className="numeral mt-3 text-3xl">{eur(x.budget.totalEur)}</p>
+          <p className="mb-3 text-sm text-ink-soft">от които такси по сделката {eur(x.budget.feesEur)}{x.budget.fits === null ? "" : x.budget.fits ? " · в рамките на посочения бюджет" : " · над посочения бюджет"}</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Допускания</p><List items={x.budget.assumptions} />
+        </section>
+      )}
+      {x.negotiation && <section className="card p-5 sm:p-6" data-testid="report-negotiation"><h2 className="h-serif mb-3 text-xl">Аргументи за преговори</h2><List items={x.negotiation} /><p className="mt-3 text-xs text-ink-faint">Само установени факти и ориентири с посочени допускания. Не измисляме дефекти.</p></section>}
+      {x.expertOpinion && (
+        <section className="card border-brand/50 p-5 sm:p-6" data-testid="report-expert">
+          <h2 className="h-serif mb-3 text-xl">Становище от архитект</h2>
+          <p className="whitespace-pre-line text-sm">{x.expertOpinion.text}</p>
+          <p className="mt-3 text-xs text-ink-faint">Одобрено от {x.expertOpinion.approvedBy} на {fmtDate(x.expertOpinion.approvedAt)}.</p>
+        </section>
+      )}
+    </>
   );
 }

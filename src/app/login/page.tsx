@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/LoginForm";
 import { currentAccount, safeNext } from "@/lib/auth";
+import { config } from "@/lib/config";
 
 export const metadata = { title: "Вход — Преди капарото" };
 
@@ -30,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         )}
         <h2 className="text-xl font-medium">Влез с имейл</h2>
         <p className="mt-1 mb-6 text-sm text-ink-soft">Ще получиш еднократен линк за вход.</p>
-        <LoginForm next={next} />
+        <LoginForm next={next} google={!!config.google} />
       </section>
     </div>
   );

@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getVisibleProperty } from "@/lib/access";
@@ -8,6 +9,7 @@ import { SaveButtons } from "@/components/SaveButtons";
 import { ServiceRequestForm } from "@/components/ServiceRequestForm";
 
 export default async function PropertyPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!config.catalogEnabled) notFound();
   const { id } = await params;
   const p = await getVisibleProperty(id, await currentOwnerId());
   if (!p) notFound();

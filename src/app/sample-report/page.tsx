@@ -15,7 +15,7 @@ export default async function SampleReportPage() {
   return (
     <div className="mx-auto max-w-[1000px] space-y-6">
       <p className="bg-amber-soft px-4 py-3 text-sm text-amber" data-testid="sample-banner">
-        Примерен анализ на <b>демо имот</b> с измислени данни. Показва формата на доклада — не е информация за реален имот.
+        Статичен примерен доклад за <b>измислен имот</b> (пакет Pro). Показва формата — не е информация за реален имот и не е твоят анализ.
       </p>
       <div>
         <p className="eyebrow">Примерен анализ</p>
@@ -25,7 +25,7 @@ export default async function SampleReportPage() {
       <ReportView report={s.report} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Link href={`/calculators?${calc.toString()}`} className="card-blue p-5 hover:bg-brand-soft"><b className="text-brand">Реална инвестиция за този имот →</b><p className="mt-1 text-sm text-ink-soft">Данъци, нотариус, ремонт и обзавеждане — с цената и площта отгоре.</p></Link>
-        <Link href="/analyze" className="bg-brand p-5 text-white"><b>Анализирай свой имот →</b><p className="mt-1 text-sm text-white/85">Започни безплатно. Плащаш 19 € само ако материалът е достатъчен.</p></Link>
+        <Link href="/analyze" className="bg-brand p-5 text-white"><b>Анализирай свой имот →</b><p className="mt-1 text-sm text-white/85">Доклади от 19 €. Анализът започва след плащане.</p></Link>
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { config } from "@/lib/config";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAccount } from "@/lib/auth";
@@ -15,6 +17,7 @@ const STATUS: Record<ListingSubmission["status"], { label: string; cls: string }
 };
 
 export default async function ListPropertyPage() {
+  if (!config.catalogEnabled) notFound();
   const account = await currentAccount();
   if (!account) redirect("/login?next=/list-property");
   const subs = await (await getStore()).listSubmissionsByOwner(account.id);

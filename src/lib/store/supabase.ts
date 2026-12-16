@@ -4,7 +4,7 @@ import type { Store } from "./types";
 import type {
   Account, LoginToken,
   AnalyticsEvent, AnalyticsName, ArchitectRequest, ImportRun, Listing, Order, OrderStatus, Payment,
-  ListingSubmission, PossibleDuplicate, Property, Report, ServiceRequest, Source, StoredFile,
+  ListingSubmission, PossibleDuplicate, Row, RowTable, Property, Report, ServiceRequest, Source, StoredFile,
 } from "../types";
 
 /**
@@ -177,4 +177,66 @@ export class SupabaseStore implements Store {
   listSubmissionsByOwner(ownerId: string) {
     return this.docs<ListingSubmission>(this.db.from("listing_submissions").select("doc").eq("owner_id", ownerId).order("created_at", { ascending: false }));
   }
+
+  private toRow(r: Record<string, unknown>): Row {
+    return { id: r.id as string, ownerId: r.owner_id as string | null, orderId: r.order_id as string | null, uniq: r.uniq as string | null, status: r.status as string | null,
+      createdAt: new Date(r.created_at as string).toISOString(), updatedAt: r.updated_at ? new Date(r.updated_at as string).toISOString() : undefined, data: (r.data ?? {}) as Record<string, unknown> };
+  }
+  private fromRow(r: Row) {
+    return { id: r.id, owner_id: r.ownerId ?? null, order_id: r.orderId ?? null, uniq: r.uniq ?? null, status: r.status ?? null, created_at: r.createdAt, updated_at: new Date().toISOString(), data: r.data };
+  }
+  async insertRow(table: RowTable, row: Row) {
+    const { error } = await this.db.from(table).insert(this.fromRow(row));
+    if (error && (error as { code?: string }).code === "23505") return false;
+    if (error) throw error;
+    return true;
+  }
+  async getRow(table: RowTable, id: string) {
+    const { data, error } = await this.db.from(table).select("*").eq("id", id).maybeSingle();
+    if (error) throw error;
+    return data ? this.toRow(data) : null;
+  }
+  async getRowByUniq(table: RowTable, uniq: string) {
+    const { data, error } = await this.db.from(table).select("*").eq("uniq", uniq).maybeSingle();
+    if (error) throw error;
+    return data ? this.toRow(data) : null;
+  }
+  updateRow(table: RowTable, row: Row) { return this.ok(this.db.from(table).update(this.fromRow(row)).eq("id", row.id)); }
+  async listRows(table: RowTable, f: { ownerId?: string; orderId?: string; status?: string; since?: string; limit?: number } = {}) {
+    let q = this.db.from(table).select("*").order("created_at", { ascending: false }).limit(f.limit ?? 5000);
+    if (f.ownerId) q = q.eq("owner_id", f.ownerId);
+    if (f.orderId) q = q.eq("order_id", f.orderId);
+    if (f.status) q = q.eq("status", f.status);
+    if (f.since) q = q.gte("created_at", f.since);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []).map((r) => this.toRow(r));
+  }
+  async casRow(table: RowTable, id: string, from: string[], to: string, patch: Record<string, unknown> = {}) {
+    const { data, error } = await this.db.rpc("pk_cas_row", { p_table: table, p_id: id, p_from: from, p_to: to, p_patch: patch });
+    if (error) throw error;
+    return data ? this.toRow(data as Record<string, unknown>) : null;
+  }
+  async claimJobs(nowIso: string, limit: number, lockSeconds: number) {
+    const { data, error } = await this.db.rpc("pk_claim_jobs", { p_now: nowIso, p_limit: limit, p_lock_seconds: lockSeconds });
+    if (error) throw error;
+    return ((data ?? []) as Record<string, unknown>[]).map((r) => this.toRow(r));
+  }
+  async confirmPayment(a: { paymentId: string; eventId: string; eventType: string; paymentIntent?: string; job: { uniq: string; kind: string; data: Record<string, unknown> } }) {
+    const { data, error } = await this.db.rpc("pk_confirm_payment", {
+      p_payment_id: a.paymentId, p_event_id: a.eventId, p_event_type: a.eventType, p_payment_intent: a.paymentIntent ?? null,
+      p_job_uniq: a.job.uniq, p_job_data: { kind: a.job.kind, attempts: 0, ...a.job.data },
+    });
+    if (error) throw error;
+    return data as "first" | "duplicate_event" | "already_paid" | "not_found" | "not_payable";
+  }
+  listAllOrders() { return this.docs<Order>(this.db.from("orders").select("doc").limit(10000)); }
+  listAllPayments() { return this.docs<Payment>(this.db.from("payments").select("doc").limit(10000)); }
+  listAccounts() { return this.docs<Account>(this.db.from("accounts").select("doc").limit(10000)); }
+  async hitRateLimit(key: string, windowSeconds: number, max: number) {
+    const { data, error } = await this.db.rpc("pk_rate_limit", { p_key: key, p_window: windowSeconds });
+    if (error) throw error;
+    return (data as number) > max;
+  }
+  updateReport(r: Report) { return this.ok(this.db.from("reports").update({ doc: r }).eq("id", r.id)); }
 }
