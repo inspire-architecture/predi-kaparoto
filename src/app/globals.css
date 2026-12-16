@@ -59,3 +59,10 @@ a { transition: color .15s ease, opacity .15s ease; }
 @utility display { @apply font-bold uppercase leading-[1.05] tracking-[-0.01em]; }
 @utility h-serif { @apply font-semibold tracking-[-0.01em]; }
 @utility numeral { @apply font-light leading-none tracking-[-0.04em] text-brand; }
+
+/* Printing calculators and reports to PDF: only the content, no chrome. */
+@media print {
+  header, footer, .print\:hidden { display: none !important; }
+  body { background: #fff; }
+  main { padding: 0 !important; max-width: none !important; }
+}

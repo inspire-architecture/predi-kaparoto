@@ -76,7 +76,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
                 <li key={o.listingId} className="rounded-none border border-line p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{o.sourceName}</span>
-                    <a href={o.url} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-ink hover:underline">Оригинална обява ↗</a>
+                    {o.url && <a href={o.url} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-ink hover:underline">Оригинална обява ↗</a>}
                   </div>
                   <p className="mt-1">
                     Обявена цена: <b className={o.status === "removed" ? "line-through text-ink-faint" : ""}>{fmtEur(o.priceEur)}</b>

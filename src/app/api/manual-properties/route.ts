@@ -4,6 +4,7 @@ import { ensureOwnerId, newId } from "@/lib/session";
 import { DISTRICTS } from "@/lib/search";
 import { fail, json, sameOrigin } from "@/lib/http";
 import type { Listing, Property } from "@/lib/types";
+import { findForbiddenPersonalData } from "@/lib/pii";
 
 /**
  * Add an external listing by link. We do NOT fetch third-party pages unless a
@@ -13,9 +14,17 @@ import type { Listing, Property } from "@/lib/types";
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return fail("forbidden", 403);
   const b = await req.json().catch(() => ({}));
-  let url: URL;
-  try { url = new URL(String(b.url ?? "")); } catch { return fail("Невалиден линк"); }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return fail("Невалиден линк");
+  // The link is optional: a buyer may only have a screenshot or the seller's words.
+  let url: URL | null = null;
+  if (String(b.url ?? "").trim()) {
+    try { url = new URL(String(b.url).trim()); } catch { return fail("Невалиден линк"); }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return fail("Невалиден линк");
+  }
+  const pasted = String(b.listingText ?? "").trim().slice(0, 3000);
+  if (pasted) {
+    const pii = findForbiddenPersonalData(pasted);
+    if (pii) return fail(pii);
+  }
   const district = DISTRICTS.includes(b.district) ? b.district : null;
   const price = Number(b.priceEur);
   const area = b.areaNet === "" || b.areaNet == null ? null : Number(b.areaNet);
@@ -33,11 +42,13 @@ export async function POST(req: NextRequest) {
     id: newId("man"), demo: false, ownerId: owner, title, district, addressHint: district, areaNet: area, areaGross: null,
     bedrooms, bedroomsBasis: bedrooms === null ? "unknown" : "listing_text", floor: null, totalFloors: null, construction: "неизвестно",
     condition: "неизвестно", yearBuilt: null, metro: null, hasPlan: false, cadastralId: null,
-    description: "Данните са въведени ръчно от теб по външна обява. Не са проверени от нас.", photoHue: 90, createdAt: now, updatedAt: now,
+    description: pasted
+      ? `Данните са въведени ръчно от теб. Не са проверени от нас.\n\nТекст от обявата, поставен от теб:\n${pasted}`
+      : "Данните са въведени ръчно от теб. Не са проверени от нас.", photoHue: 90, createdAt: now, updatedAt: now,
   };
   await store.insertProperty(p);
   const l: Listing = {
-    id: newId("lst"), propertyId: p.id, sourceId: "manual", externalId: p.id, url: url.toString(), priceEur: Math.round(price),
+    id: newId("lst"), propertyId: p.id, sourceId: "manual", externalId: p.id, url: url ? url.toString() : "", priceEur: Math.round(price),
     status: "active", firstSeenAt: now, lastCheckedAt: now, history: [], rawTitle: title,
   };
   if (!(await store.getSource("manual"))) {

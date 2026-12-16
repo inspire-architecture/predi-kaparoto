@@ -4,6 +4,8 @@ import { CONDITIONS, DISTRICTS, parseCriteria, search, type MatchResult } from "
 import { track } from "@/lib/analytics";
 import { DemoBadge, PropertyVisual, fmtDate, fmtEur } from "@/components/ui";
 import { SaveButtons } from "@/components/SaveButtons";
+import { HeroTabs } from "@/components/HeroTabs";
+import { parseNaturalQuery } from "@/lib/nlSearch";
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -35,6 +37,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </div>
         <p className="max-w-sm text-sm text-ink-soft">Само апартаменти за продажба в София. Ние сме на твоя страна, дори да решиш да не купиш.</p>
       </div>
+      {v("q") && <QueryExplain text={v("q")} />}
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <form method="get" className="card h-fit space-y-5 p-5 lg:sticky lg:top-24" aria-label="Филтри">
           <input type="hidden" name="go" value="1" />
@@ -130,20 +133,30 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
 const ARROW = "↘";
 
+function QueryExplain({ text }: { text: string }) {
+  const p = parseNaturalQuery(text);
+  return (
+    <div className="mb-6 border border-brand/45 bg-surface p-4 text-sm" data-testid="query-explain">
+      <p className="text-ink-faint">„{text.slice(0, 200)}“</p>
+      <p className="mt-2"><b>Разбрахме:</b> {p.understood.length ? p.understood.join(" · ") : "нищо, което можем да превърнем във филтър — използвай филтрите вляво"}</p>
+      {p.notYet.length > 0 && <p className="mt-1 text-ink-soft"><b className="text-amber">Още не филтрираме по:</b> {p.notYet.join(", ")}. Провери ги в обявата или на огледа.</p>}
+    </div>
+  );
+}
+
 function Hero({ total }: { total: number }) {
   return (
     <section>
-      <h1 className="max-w-5xl text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.035em] text-brand sm:text-6xl lg:text-[5.2rem]">
-        Провери имота преди капарото
-      </h1>
-      <div className="mt-6 grid gap-6 sm:grid-cols-2 sm:items-end">
-        <p className="max-w-md text-sm text-ink-soft sm:text-base">
-          (Независим помощник за купувачи на апартаменти в София. На <span className="text-brand">твоя страна</span>, дори да решиш да не купиш.)
-        </p>
-        <div className="sm:justify-self-end sm:text-right">
-          <p className="text-sm text-ink-soft sm:text-base">Търсенето е безплатно и без регистрация</p>
-          <a href="#search" className="btn-primary mt-3 w-full px-8 sm:w-72">{ARROW} Започни търсене</a>
+      <div className="grid gap-8 lg:grid-cols-[1fr_1.05fr] lg:items-end">
+        <div>
+          <h1 className="text-[2.4rem] font-semibold leading-[1.04] tracking-[-0.035em] text-brand sm:text-6xl lg:text-[4.2rem]">
+            Преди да купиш имот, разбери всичко за него.
+          </h1>
+          <p className="mt-6 max-w-md text-sm text-ink-soft sm:text-base">
+            Независим анализ на цената, архитектурата, рисковете и реалната инвестиция. На <span className="text-brand">твоя страна</span>, дори да решиш да не купиш.
+          </p>
         </div>
+        <HeroTabs />
       </div>
       <div className="mt-8 border border-line">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -151,7 +164,7 @@ function Hero({ total }: { total: number }) {
       </div>
       <dl className="grid grid-cols-2 gap-y-8 py-14 text-center sm:grid-cols-4">
         {[
-          ["0 €", "Търсене и сравнение"],
+          ["0 €", "Търсене и калкулатори"],
           ["19 €", "Доклад за един имот"],
           ["3", "Имота в сравнението"],
           [String(total), "Демо имота в пилота"],
@@ -381,9 +394,11 @@ function ResultCard({ r }: { r: MatchResult }) {
                 <span className="min-w-0 truncate">{o.sourceName}</span>
                 <span className="flex items-center gap-3">
                   <span className={o.status === "removed" ? "text-ink-faint line-through" : ""}>{fmtEur(o.priceEur)}</span>
-                  <a href={o.url} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-ink underline-offset-2 hover:underline">
-                    Оригинал ↗
-                  </a>
+                  {o.url && (
+                    <a href={o.url} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-ink underline-offset-2 hover:underline">
+                      Оригинал ↗
+                    </a>
+                  )}
                   <span className="text-xs text-ink-faint">проверено {fmtDate(o.lastCheckedAt)}</span>
                 </span>
               </li>

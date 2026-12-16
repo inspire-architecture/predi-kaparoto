@@ -259,6 +259,50 @@ if (DATA && process.env.E2E_WEBHOOK_SECRET) {
   await lp.close();
 }
 
+// ---------- Phase 1: hero modes, calculators, sample analysis ----------
+{
+  const hc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const hp = await hc.newPage();
+  await hp.goto(`${BASE}/`);
+  ok((await hp.locator("h1").innerText()).includes("Преди да купиш имот"), "home: new headline");
+  await hp.fill("#hero-q", "Търся тристаен в Лозенец до 250 000 евро с гараж");
+  await hp.getByRole("button", { name: "↘ Търси" }).click();
+  await hp.waitForURL(/go=1/);
+  const u = new URL(hp.url());
+  ok(u.searchParams.get("budget") === "250000" && u.searchParams.getAll("district").includes("Лозенец"), "home: plain-words search becomes filters");
+  const expl = await hp.getByTestId("query-explain").innerText();
+  ok(expl.includes("Разбрахме") && expl.includes("гараж"), "home: unfilterable wishes are listed, not dropped");
+
+  await hp.goto(`${BASE}/`);
+  await hp.getByRole("tab", { name: "Искам да анализирам имот" }).click();
+  await hp.selectOption("#a-district", "Овча купел");
+  await hp.fill("#a-price", "165000");
+  await hp.fill("#a-area", "64");
+  await hp.fill("#a-text", "Двустаен, южно изложение, акт 16, шпакловка и замазка.");
+  await hp.getByRole("button", { name: "Анализирай имота" }).click();
+  await hp.waitForURL(/\/check\//);
+  ok(hp.url().includes("/check/man"), "analyze: manual property without a link goes to the check step");
+
+  await hp.goto(`${BASE}/calculators?price=150000&area=70`);
+  const tot = await hp.getByTestId("investment-total").innerText();
+  ok(tot.includes("155"), `calculators: 150 000 € → total with statutory costs (${tot.split("\n")[1]})`);
+  await hp.fill("#i-budget", "150000");
+  ok((await hp.getByTestId("budget-fit").innerText()).includes("Над бюджета"), "calculators: budget check");
+  await hp.getByRole("tab", { name: "Ремонт и обзавеждане" }).click();
+  const rt = await hp.getByTestId("renovation-totals").innerText();
+  ok(/Очаквано/.test(rt), "calculators: renovation scenarios shown");
+  const [dl] = await Promise.all([hp.waitForEvent("download"), hp.getByRole("button", { name: /CSV/ }).click()]);
+  ok(dl.suggestedFilename().endsWith(".csv"), "calculators: CSV export downloads");
+  await hp.screenshot({ path: `${SHOTS}/calculators.png`, fullPage: true });
+
+  await hp.goto(`${BASE}/sample-report`);
+  ok((await hp.getByTestId("sample-banner").innerText()).includes("демо имот"), "sample report: clearly labelled as demo");
+  ok(await hp.getByTestId("report").count() === 1, "sample report: renders the report");
+  await hp.goto(`${BASE}/`);
+  await hp.screenshot({ path: `${SHOTS}/home-new.png` });
+  await hc.close();
+}
+
 // ---------- Packages ladder (requests only, nothing paid) ----------
 {
   const pc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -312,6 +356,8 @@ ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.inner
 await mp.goto(`${BASE}/`);
 await mp.screenshot({ path: `${SHOTS}/mobile-home.png`, fullPage: true });
 ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile home: no horizontal overflow");
+await mp.goto(`${BASE}/calculators`);
+ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile calculators: no horizontal overflow");
 await mp.goto(`${BASE}/packages`);
 ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "mobile packages: no horizontal overflow");
 await mp.screenshot({ path: `${SHOTS}/mobile-packages.png`, fullPage: true });
